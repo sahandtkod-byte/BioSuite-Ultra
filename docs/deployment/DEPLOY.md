@@ -95,10 +95,10 @@ pip install "biosuite-ultra[full]"      # all optional features
 | `twine: command not found` | Run `pip install twine` |
 
 ## Current Version
-**v6.5.2** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
+**v7.0.0** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
 
-6.5.2 is the version in this source tree; when it is released it is published to PyPI
-(`biosuite-ultra==6.5.2`); the release process keeps the two in step.
+7.0.0 is the version in this source tree; when it is released it is published to PyPI
+(`biosuite-ultra==7.0.0`); the release process keeps the two in step.
 
 ### What's New
 - Scientific correctness fixes to pairwise alignment, ChIP-seq peak calling and coverage,

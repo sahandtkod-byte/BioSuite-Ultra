@@ -128,7 +128,10 @@ Differential expression over a counts matrix returns a tidy `pandas.DataFrame`:
 import pandas as pd
 from biosuite.core.expression import differential_expression
 
-counts = pd.read_csv("counts.csv", index_col=0)          # genes x samples
+counts = pd.DataFrame(                                     # genes x samples
+    {"ctrl_1": [120, 80, 40, 10], "ctrl_2": [115, 85, 38, 12],
+     "treat_1": [400, 90, 42, 11], "treat_2": [390, 88, 45, 9]},
+    index=["gene_a", "gene_b", "gene_c", "gene_d"])
 res = differential_expression(counts, conditions=["ctrl", "ctrl", "treat", "treat"])
 print(res.columns.tolist())                               # ['gene', 'log2FC', 'pvalue', 'padj']
 print(res.nsmallest(10, "padj"))
@@ -227,6 +230,7 @@ digestion, fragment prediction and virtual gel electrophoresis:
 ```python
 from biosuite.core.cloning import simulate_digestion
 
+plasmid_sequence = "GAATTCGGATCCGAATTC"                  # an EcoRI site at each end
 result = simulate_digestion(plasmid_sequence, enzyme="EcoRI")
 print(result["fragments"], result["sizes"], result["cuts"])
 ```
@@ -323,23 +327,27 @@ To report a vulnerability, see [SECURITY.md](.github/SECURITY.md).
 ## Testing and quality
 
 Every push and pull request runs the full suite on three interpreters, plus Ruff linting,
-a security-regression suite, a coverage job, a package build, a packaged-manifest check and
-an end-to-end execution of every shipped notebook. The job list is in
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `security`, `lint`, `build`, `manifest` and `notebooks`.
+a security-regression suite, a coverage job, a package build, a packaged-manifest check, an
+end-to-end execution of every shipped notebook and a Windows import/path smoke run. The job
+list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `security`, `lint`,
+`build`, `manifest`, `notebooks` and `windows-smoke`.
 
-| Check | Result at the v6.5.2 CI run |
+| Check | Result in the pre-release verification run (local) |
 |---|---|
-| Tests — Python 3.10, 3.11 and 3.12 | 10,496 passed, 22 skipped, 0 failed (each) |
-| Statement and branch coverage of `biosuite/` | 100.00% — 22,651 statements, 7,260 branches, nothing partial |
-| Security regression suite (both `security` job lists) | 258 tests, 0 skipped, no failures |
+| Tests — Python 3.12 (primary); also clean on 3.13 (local); CI runs 3.10 and 3.11 | 10,591 passed, 27 skipped, 0 failed on Python 3.12; the same suite ran clean on Python 3.13 with 17 skips. CI runs the full suite on 3.10, 3.11 and 3.12; on the pre-release host the 3.10 environment bundles Tk 9.0.4, which makes `Menu.index` raise inside customtkinter 5.2.2 and 6.0.0, so the GUI tests cannot start there — a local-environment limitation, not a code failure |
+| Statement and branch coverage of `biosuite/` | 100.00% — 22,789 statements, 7,320 branches, nothing partial |
+| Security regression suite (both `security` job lists) | 259 tests on Linux CI (0 skipped); on this Windows host one POSIX mode-bit test skips, leaving 258 successful |
 | Ruff (`E9,F,B` as a hard gate) | passed |
 | Package build (`build` + `twine check`) | passed |
 | Packaged manifest | byte-identical; 341 capabilities |
-| Notebook examples | all five execute end to end in CI |
+| Notebook examples | all five execute end to end |
 
-The 22 skips are environment-dependent: optional scientific engines/extras and checks that
-need POSIX mode bits; `pytest -rs` reports each one. CI installs Tk bindings and goatools, so
-the GUI/API totals are complete there. The figures above are the v6.5.2 CI totals.
+The 27 skips on 3.12 (17 on 3.13) are environment-dependent: optional scientific
+engines/extras and checks that need POSIX mode bits; `pytest -rs` reports each one. The
+GUI/API totals are complete where the Tk bindings are installed; optional scientific
+engines account for part of the skip difference. The figures above are the pre-release
+verification totals, measured before the first v7.0.0 CI run, and will be replaced by
+that run's numbers.
 
 Run the suite locally with:
 
@@ -381,7 +389,7 @@ No part of this project is validated for clinical or diagnostic use.
 
 ## Project status
 
-The current version is **6.5.2**; see [CHANGELOG.md](CHANGELOG.md) for the full list of
+The current version is **7.0.0**; see [CHANGELOG.md](CHANGELOG.md) for the full list of
 changes in this release.
 
 ---
@@ -404,7 +412,7 @@ it. The structural counts quoted in this README — analysis modules, REST endpo
 functions, plot types, restriction enzymes, GUI tabs, CLI menu options and supported Python
 versions — are asserted by `tests/test_documentation_accuracy.py`, so if you add one, update
 the documentation in the same commit or CI will fail. The pass/skip figures in the table above
-are refreshed from the latest verified CI run and are not test-locked.
+are refreshed from the latest verified run (local or CI) and are not test-locked.
 
 ## Security reporting
 
@@ -425,7 +433,7 @@ If you use BioSuite Ultra in your research, please cite it using the metadata in
   author  = {Sahand Touri},
   title   = {BioSuite Ultra: Comprehensive Open-Source Bioinformatics Platform},
   year    = {2026},
-  version = {6.5.2},
+  version = {7.0.0},
   doi     = {10.5281/zenodo.21256296},
   url     = {https://github.com/sahandtkod-byte/BioSuite-Ultra}
 }

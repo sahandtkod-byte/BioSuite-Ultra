@@ -542,3 +542,14 @@ def test_shipped_code_makes_no_marketing_or_unimplemented_claims():
                 line = text[:m.start()].count("\n") + 1
                 offenders.append(f"{path.relative_to(REPO)}:{line}: {m.group(0)!r}")
     assert not offenders, f"marketing or unimplemented claims in shipped code: {offenders}"
+
+
+def test_readme_lists_every_ci_job():
+    """README enumerates the CI jobs; a new job must be named in that sentence too."""
+    workflow = _read(".github/workflows/ci.yml")
+    section = workflow.split("\njobs:\n", 1)[1]
+    jobs = {m.group(1) for m in re.finditer(r"^  ([a-z][a-z0-9-]*):", section, re.M)}
+    assert jobs, "no jobs parsed out of ci.yml"
+    readme = _read("README.md")
+    missing = sorted(job for job in jobs if f"`{job}`" not in readme)
+    assert not missing, f"README does not mention CI job(s): {missing}"

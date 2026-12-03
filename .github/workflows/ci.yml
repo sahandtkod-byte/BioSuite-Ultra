@@ -91,6 +91,23 @@ jobs:
             --cov-fail-under=100 \
             2>&1 | tee /tmp/pytest-${{ matrix.python-version }}.log
 
+      - name: Release gate — oracle and contract tests
+        # The scientific and wire-contract files that gate a release.  They also
+        # run inside the full suite above; this named step makes a release
+        # blocker visible in the job summary instead of buried in 10k tests.
+        run: |
+          set -o pipefail
+          xvfb-run -a pytest -q --no-header --no-cov -p no:cacheprovider \
+            tests/core/test_accuracy_vs_oracles.py \
+            tests/core/test_gwas_chi_squared.py \
+            tests/core/test_popgen_precision.py \
+            tests/core/test_cloning_iupac_enzyme_sites.py \
+            tests/api/test_error_envelope.py \
+            tests/api/test_request_ids.py \
+            tests/api/test_legacy_contracts.py \
+            tests/api/test_server_entrypoint.py \
+            2>&1 | tee /tmp/release-gate-${{ matrix.python-version }}.log
+
       - name: Surface the test summary as annotations
         # Raw Actions logs are not retrievable from every environment and this
         # workflow uploads no test artifact, so the pytest summary is
@@ -358,3 +375,45 @@ jobs:
               --output-dir /tmp/executed-notebooks \
               --ExecutePreprocessor.timeout=300
           done
+
+  windows-smoke:
+    # v7.0.0 platform lane: the suite above runs on Ubuntu only, so Windows
+    # regressions (path separators, console encoding, tkinter availability) were
+    # invisible.  This lane is a smoke check, not a second full matrix: it proves
+    # the package imports, the CLI runs, path/encoding handling works, and the
+    # theme switch rebuilds the GUI when a desktop session is available.
+    name: Windows smoke (Python 3.12)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install the package with extras
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[api,notebook,dev,gui]"
+
+      - name: tkinter and customtkinter are importable
+        run: |
+          python -c "import tkinter, customtkinter; print('tk', tkinter.TkVersion, 'ctk', customtkinter.__version__)"
+
+      - name: CLI, path and encoding tests
+        run: |
+          python -m pytest tests/cli tests/test_module_entrypoint.py tests/test_readme_examples.py tests/test_paths_and_encoding.py -q --no-cov -p no:cacheprovider -o addopts=""
+
+      - name: Theme-switch subset when a desktop session exists
+        shell: pwsh
+        run: |
+          # windows-latest has no interactive desktop for Tk by default; check
+          # first and report BLOCKED instead of failing or green-washing it.
+          python -c "import tkinter; tkinter.Tk().destroy()" 2>$null
+          if ($LASTEXITCODE -ne 0) {
+            Write-Host "::warning::No usable Tk desktop session - GUI theme checks BLOCKED on this runner"
+            exit 0
+          }
+          python -m pytest tests/gui/test_gui_theme_switch.py tests/gui/test_gui_theme_v7.py tests/gui/test_gui_sidebar_wheel_v7.py -q --no-cov -p no:cacheprovider -o addopts=""

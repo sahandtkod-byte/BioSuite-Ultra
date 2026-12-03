@@ -1,5 +1,47 @@
 # Changelog
 
+## [7.0.0] - 2026-11-27
+
+Quality and platform release. No new analysis modules, API routes, capability
+entries or scientific algorithms; the 341-entry capability catalog and its
+manifest are byte-identical (`b5b5b9b0…`), and the direct-command count stays 22.
+
+### Added
+
+- `python -m biosuite` — a module entry point delegating to the same
+  `main_cli` as the console script (it used to fail with
+  `No module named biosuite.__main__`).
+- `windows-smoke` CI lane (Python 3.12) for CLI, path, encoding and module
+  tests; the GUI part reports BLOCKED when the runner has no desktop session.
+- A named release-gate CI step running the oracle and wire-contract tests.
+- `tests/test_readme_examples.py` executes every fenced Python README block.
+- `tests/test_paths_and_encoding.py` covers spaces, non-ASCII names, CRLF, BOM
+  and a non-UTF-8 console.
+
+### Fixed
+
+- QA-004: one-sequence CLI commands (`sequence`, `seq1`, `seq2` operands)
+  accept a FASTA or plain-text file, or `-` for standard input. Literal
+  sequences are unchanged; multi-record FASTA, empty input, a directory, a
+  missing path and a terminal on `-` are exit-2 user errors with no traceback.
+  `blast` keeps `query`/`database` as paths.
+- Windows: a dot-only sequence literal such as `...` resolved to a directory
+  and was rejected; a directory whose name is entirely sequence characters now
+  stays a literal, while other directories remain clear usage errors.
+- QA-008: the sidebar scrolls with the mouse wheel on Linux (`Button-4`/
+  `Button-5` routed to its canvas from any child widget).
+- QA-005: switching theme shows a themed overlay and rebuilds on the next idle
+  slice instead of leaving the window blank. No stale-button change: the
+  `Export All` `success` colour is semantic and intentional.
+- `docs/for_agents.md` no longer claims the package never uses the network; it
+  documents the local default and the explicit database paths.
+
+### Changed
+
+- Source tree: 106 modules (was 105).
+
+No public API removal or silent contract change.
+
 ## [6.5.2] - 2026-11-26
 
 Patch release completing the 6.5.1 QA-003 fix. The 6.5.1 guard lived in
