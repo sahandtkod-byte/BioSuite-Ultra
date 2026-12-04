@@ -11,11 +11,13 @@ Covers:
   - Theme change command
 """
 import argparse
+import io
 import sys
 from unittest.mock import patch
 
 import pytest
 
+from biosuite.cli import menu
 from biosuite.cli.menu import (
     COMMAND_REGISTRY,
     _build_parser,
@@ -377,6 +379,53 @@ class TestInteractiveMode:
         captured = capsys.readouterr()
         assert "session is still running" in captured.out
         assert "Goodbye" in captured.out
+
+    def test_a_tk_failure_falls_back_to_the_plain_menu(self, monkeypatch):
+        """A terminal launch is GUI-first, but a Tk-less host gets a clean CLI."""
+        class TTY(io.StringIO):
+            def isatty(self):
+                return True
+
+        sink = TTY()
+        monkeypatch.setattr(sys, "stdin", TTY())
+        monkeypatch.setattr(sys, "stdout", sink)
+        monkeypatch.setattr(sys, "argv", ["biosuite"])
+        monkeypatch.setattr(menu, "_launch_gui",
+                            lambda: (_ for _ in ()).throw(RuntimeError("no display")))
+        monkeypatch.setattr("builtins.input", lambda prompt="": "0")
+
+        assert main_cli() == 0
+
+        rendered = sink.getvalue()
+        assert "Bioinformatic" in rendered or "BIOSUITE" in rendered
+        assert "Goodbye" in rendered
+        assert "\x1b[" not in rendered
+
+    def test_a_tty_launch_uses_the_gui_when_it_starts(self, monkeypatch):
+        """A working GUI returns before the menu is drawn."""
+        class TTY(io.StringIO):
+            def isatty(self):
+                return True
+
+        calls = []
+        monkeypatch.setattr(sys, "stdin", TTY())
+        monkeypatch.setattr(sys, "stdout", TTY())
+        monkeypatch.setattr(sys, "argv", ["biosuite"])
+        monkeypatch.setattr(menu, "_launch_gui", lambda: calls.append("gui"))
+
+        assert main_cli() == 0
+        assert calls == ["gui"]
+
+    def test_the_cli_flag_skips_the_gui_and_colour(self, monkeypatch):
+        buffer = io.StringIO()
+        monkeypatch.setattr(sys, "stdout", buffer)
+        monkeypatch.setattr("builtins.input", lambda prompt="": "0")
+
+        assert main_cli(["--cli"]) == 0
+
+        rendered = buffer.getvalue()
+        assert "Goodbye" in rendered
+        assert "\x1b[" not in rendered
 
 
 def test_read_numbers_counts_the_bad_data_lines_it_skips(capsys, tmp_path):

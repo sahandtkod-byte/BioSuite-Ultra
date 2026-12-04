@@ -189,6 +189,11 @@ A CustomTkinter application organised into 11 tabs (sequence analysis, transcrip
 genomics, visualisation, cloning, metabolomics, survival, databases, workflow, advanced, help),
 with a plot catalogue of 40 chart types and three colour themes.
 
+Launching `biosuite` or `python run.py` without arguments is GUI-first on an interactive
+terminal; if Tk or a display is unavailable it falls back to a plain, no-colour menu.
+`biosuite --cli` (or `python run.py --cli`) forces that menu, and
+`BIOSUITE_FORCE_COLOR=1` opts Windows back into ANSI colours.
+
 ### REST API
 
 ```bash
@@ -334,19 +339,19 @@ list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `secu
 
 | Check | Result in the pre-release verification run (local) |
 |---|---|
-| Tests — Python 3.12 (primary); also clean on 3.13 (local); CI runs 3.10 and 3.11 | 10,591 passed, 27 skipped, 0 failed on Python 3.12; the same suite ran clean on Python 3.13 with 17 skips. CI runs the full suite on 3.10, 3.11 and 3.12; on the pre-release host the 3.10 environment bundles Tk 9.0.4, which makes `Menu.index` raise inside customtkinter 5.2.2 and 6.0.0, so the GUI tests cannot start there — a local-environment limitation, not a code failure |
-| Statement and branch coverage of `biosuite/` | 100.00% — 22,789 statements, 7,320 branches, nothing partial |
+| Tests — Python 3.13 (local); CI runs 3.10, 3.11 and 3.12 | 10,608 passed, 17 skipped, 0 failed on Python 3.13 (local Windows verification). CI runs the full suite on 3.10, 3.11 and 3.12; on the pre-release host the 3.10 environment bundles Tk 9.0.4, which makes `Menu.index` raise inside customtkinter 5.2.2 and 6.0.0, so the GUI tests cannot start there — a local-environment limitation, not a code failure |
+| Statement and branch coverage of `biosuite/` | 100.00% — 22,823 statements, 7,330 branches, nothing partial |
 | Security regression suite (both `security` job lists) | 259 tests on Linux CI (0 skipped); on this Windows host one POSIX mode-bit test skips, leaving 258 successful |
 | Ruff (`E9,F,B` as a hard gate) | passed |
 | Package build (`build` + `twine check`) | passed |
 | Packaged manifest | byte-identical; 341 capabilities |
 | Notebook examples | all five execute end to end |
 
-The 27 skips on 3.12 (17 on 3.13) are environment-dependent: optional scientific
-engines/extras and checks that need POSIX mode bits; `pytest -rs` reports each one. The
-GUI/API totals are complete where the Tk bindings are installed; optional scientific
-engines account for part of the skip difference. The figures above are the pre-release
-verification totals, measured before the first v7.0.0 CI run, and will be replaced by
+The 17 skips are environment-dependent: optional scientific engines/extras and checks
+that need POSIX mode bits; `pytest -rs` reports each one. The GUI/API totals are complete
+where the Tk bindings are installed; optional scientific engines account for part of the
+skip difference. The figures above are the pre-release verification totals, measured
+before the first v7.0.0 CI run, and will be replaced by
 that run's numbers.
 
 Run the suite locally with:

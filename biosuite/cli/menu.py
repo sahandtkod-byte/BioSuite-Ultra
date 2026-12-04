@@ -60,6 +60,41 @@ D = '\033[2m'   # Dim
 R = '\033[0m'   # Reset
 M = '\033[95m'  # Magenta
 
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+class _AnsiStrippingStream:
+    """Text stream proxy for terminals that do not render ANSI SGR codes."""
+
+    def __init__(self, stream):
+        self._stream = stream
+
+    def write(self, text):
+        return self._stream.write(_ANSI_ESCAPE.sub('', text))
+
+    def flush(self):
+        return self._stream.flush()
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+
+def _configure_terminal_colors(plain=False):
+    """Use ANSI only where the terminal is known to render it.
+
+    The interactive menu is intentionally readable in a legacy Windows console
+    and in Qoder/CI capture windows, where raw ``\\x1b[92m`` text would also
+    break column alignment.  ``BIOSUITE_FORCE_COLOR=1`` opts back in.
+    """
+    if plain or os.environ.get("NO_COLOR") or os.environ.get("BIOSUITE_NO_COLOR"):
+        sys.stdout = _AnsiStrippingStream(sys.stdout)
+        return
+    if os.name != "nt":
+        return
+    if os.environ.get("BIOSUITE_FORCE_COLOR") == "1":
+        return
+    sys.stdout = _AnsiStrippingStream(sys.stdout)
+
 
 # ── Command Registry for Non-Interactive Mode ─────────────────────────────────
 COMMAND_REGISTRY = {
@@ -598,6 +633,14 @@ def _launch_gui():
     app.mainloop()
 
 
+def _gui_can_be_tried():
+    """Only auto-open the GUI from a real interactive terminal."""
+    return (sys.stdin is not None
+            and getattr(sys.stdin, "isatty", lambda: False)()
+            and sys.stdout is not None
+            and getattr(sys.stdout, "isatty", lambda: False)())
+
+
 def _launch_api(port=8000):
     """Launch the REST API server (loopback by default).
 
@@ -681,6 +724,8 @@ Available commands:
                         help='Arguments for the command')
     parser.add_argument('--gui', action='store_true',
                         help='Launch GUI application')
+    parser.add_argument('--cli', action='store_true',
+                        help='Force the plain interactive CLI (skip GUI and colour)')
     parser.add_argument('--api', action='store_true',
                         help='Launch REST API server')
     parser.add_argument('--port', type=int, default=8000,
@@ -894,9 +939,10 @@ def search_menu(query):
         print(f"    {B}{G}{number}{R}  {name}")
 
 
-def main_cli(argv=None):
+def main_cli(argv=None, plain=False):
     """Main CLI entry point. Supports interactive menu and non-interactive commands."""
     _enable_utf8_stdio()
+    _configure_terminal_colors(plain)
 
     parser = _build_parser()
 
@@ -924,7 +970,22 @@ def main_cli(argv=None):
                     if i < len(args.cmd_args):
                         setattr(cmd_args, arg_name, args.cmd_args[i])
             return _execute_command(args.command, cmd_args)
-        return 0
+        if not args.cli:
+            return 0
+        plain = True
+        _configure_terminal_colors(plain)
+    elif not plain and _gui_can_be_tried():
+        # A terminal launch is GUI-first; a headless or Tk-less host gets a
+        # readable plain-text CLI instead of a traceback or raw ANSI.
+        try:
+            _launch_gui()
+        except Exception as exc:  # noqa: BLE001 — GUI failure must not kill the CLI
+            print(f"GUI unavailable ({type(exc).__name__}); starting the plain CLI.",
+                  file=sys.stderr)
+            plain = True
+            _configure_terminal_colors(plain)
+        else:
+            return 0
 
     # Interactive mode. run.py no longer applies the theme up front, so
     # lightweight operations never load the plotting stack; the menu applies

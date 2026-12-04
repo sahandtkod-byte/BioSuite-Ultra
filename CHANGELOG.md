@@ -28,6 +28,9 @@ manifest are byte-identical (`b5b5b9b0…`), and the direct-command count stays 
 - Windows: a dot-only sequence literal such as `...` resolved to a directory
   and was rejected; a directory whose name is entirely sequence characters now
   stays a literal, while other directories remain clear usage errors.
+- CLI launch is GUI-first on an interactive terminal and falls back to a plain,
+  no-colour menu when Tk or a display is unavailable; `--cli` forces the plain
+  menu. Legacy Windows consoles no longer print raw ANSI escape codes.
 - QA-008: the sidebar scrolls with the mouse wheel on Linux (`Button-4`/
   `Button-5` routed to its canvas from any child widget).
 - QA-005: switching theme shows a themed overlay and rebuilds on the next idle

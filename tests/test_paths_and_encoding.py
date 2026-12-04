@@ -81,3 +81,48 @@ def test_unicode_output_survives_a_ascii_console(tmp_path):
 
     assert code == 0
     assert b"length" in raw.getvalue()
+
+
+def test_the_ansi_stripping_stream_removes_only_colour_codes():
+    sink = io.StringIO()
+    stream = menu._AnsiStrippingStream(sink)
+    stream.write(f"{menu.G}plain{menu.R}\n")
+    stream.flush()
+
+    assert sink.getvalue() == "plain\n"
+    assert stream.isatty() is False  # delegated, not swallowed by the proxy
+
+
+def test_windows_console_falls_back_to_plain_text(monkeypatch):
+    sink = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", sink)
+    monkeypatch.setattr(menu.os, "name", "nt")
+    monkeypatch.delenv("BIOSUITE_FORCE_COLOR", raising=False)
+
+    menu._configure_terminal_colors()
+    print(f"{menu.G}plain{menu.R}")
+
+    assert sink.getvalue() == "plain\n"
+
+
+def test_windows_console_can_opt_back_into_colour(monkeypatch):
+    sink = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", sink)
+    monkeypatch.setattr(menu.os, "name", "nt")
+    monkeypatch.setenv("BIOSUITE_FORCE_COLOR", "1")
+
+    menu._configure_terminal_colors()
+    print(f"{menu.G}plain{menu.R}")
+
+    assert "\x1b[" in sink.getvalue()
+
+
+def test_non_windows_terminal_keeps_colour(monkeypatch):
+    sink = io.StringIO()
+    monkeypatch.setattr(sys, "stdout", sink)
+    monkeypatch.setattr(menu.os, "name", "posix")
+
+    menu._configure_terminal_colors()
+    print(f"{menu.G}plain{menu.R}")
+
+    assert "\x1b[" in sink.getvalue()
