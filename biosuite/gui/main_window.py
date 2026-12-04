@@ -151,9 +151,50 @@ class BioSuiteApp(
         self._plot_history = []
         self._plot_history_index = -1
         self._progress_bar = None
+        self._bind_sidebar_wheel()
         self._splash.animate_out()
         self._auto_size_and_center()
         self.after(300, self._show_main_window)
+
+    def _bind_sidebar_wheel(self):
+        """Let the mouse wheel scroll the sidebar on Linux.
+
+        X11 delivers wheel motion as ``Button-4``/``Button-5`` on the widget under
+        the pointer, and Tk has no class binding for them, so scrolling over the
+        sidebar buttons did nothing.  Bound once on the toplevel: a theme rebuild
+        destroys the children, never this binding, and a child's bindtags reach
+        the toplevel, which a canvas-only binding never sees.
+        """
+        if not sys.platform.startswith('linux'):
+            return
+        for sequence in ('<Button-4>', '<Button-5>'):
+            self.bind(sequence, self._on_sidebar_wheel, add='+')
+
+    def _on_sidebar_wheel(self, event):
+        """Scroll the sidebar once for a Linux wheel notch.
+
+        ``break`` stops customtkinter's own ``bind_all`` handler (Button-4/5 since
+        6.0.0) from scrolling the same notch a second time; outside the sidebar
+        nothing is consumed, so other scrollable frames keep their wheel.
+        """
+        canvas = self._sidebar_canvas_containing(event.widget)
+        if canvas is None:
+            return None
+        canvas.yview_scroll(-1 if event.num == 4 else 1, 'units')
+        return 'break'
+
+    def _sidebar_canvas_containing(self, widget):
+        """The sidebar's scrolling canvas when *widget* is inside the sidebar."""
+        sidebar = getattr(self, 'sidebar_scroll', None)
+        if sidebar is None:
+            return None
+        canvas = sidebar._parent_canvas
+        node = widget
+        while node is not None:
+            if node is canvas:
+                return canvas
+            node = getattr(node, 'master', None)
+        return None
 
     def _show_main_window(self):
         self.deiconify()
@@ -275,8 +316,36 @@ class BioSuiteApp(
         set_theme('dark' if self.T['ctk_mode'] == 'dark' else 'light')
         ctk.set_appearance_mode(self.T['ctk_mode'])
         self.configure(fg_color=self.T['bg'])
-        self._rebuild_ui()
-        self._refresh_status_right()
+        # The rebuild destroys and recreates 37 tab frames.  Running it inline left
+        # the window blank while it happened; showing a themed panel the rebuild
+        # leaves alone and rebuilding on the next idle slice keeps it painted.
+        self._show_theme_overlay()
+        self.after(0, self._finish_theme_switch)
+
+    def _show_theme_overlay(self):
+        """A themed 'applying theme' panel that survives the child rebuild."""
+        self._hide_theme_overlay()
+        overlay = ctk.CTkFrame(self, fg_color=self.T['sidebar_bg'], corner_radius=10,
+                               border_width=1, border_color=self.T['border'])
+        ctk.CTkLabel(overlay, text="Applying theme…",
+                     font=(FONT_FAMILY, 14, 'bold'),
+                     text_color=self.T['accent']).pack(padx=28, pady=18)
+        overlay.place(relx=0.5, rely=0.5, anchor='center')
+        self._theme_overlay = overlay
+
+    def _finish_theme_switch(self):
+        # A rebuild that raises must not leave the overlay covering the window.
+        try:
+            self._rebuild_ui()
+            self._refresh_status_right()
+        finally:
+            self._hide_theme_overlay()
+
+    def _hide_theme_overlay(self):
+        overlay = getattr(self, '_theme_overlay', None)
+        self._theme_overlay = None
+        if overlay is not None:
+            overlay.destroy()
 
     #: Widgets whose text content should survive a theme rebuild.
     _PRESERVE_ON_REBUILD = ('seq_text',)
@@ -285,7 +354,10 @@ class BioSuiteApp(
         # Stash user-typed content before destroying all widgets, so
         # switching theme does not wipe the user's input.
         stash = self._stash_preserved_text()
+        overlay = getattr(self, '_theme_overlay', None)
         for widget in self.winfo_children():
+            if widget is overlay:
+                continue
             widget.destroy()
         self.all_cards = []
         self._progress_bar = None

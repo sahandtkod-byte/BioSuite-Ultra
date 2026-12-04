@@ -3,7 +3,8 @@
 BioSuite – Integrated Bioinformatic Platform Entry Point.
 
 Usage:
-    python run.py                        Launch interactive CLI menu
+    python run.py                        Launch GUI if available, else plain CLI
+    python run.py --cli                  Force the plain interactive CLI
     python run.py --gui                  Launch modern graphical interface
     python run.py --batch --pdf report.pdf   Batch export all plots to PDF
     python run.py --export-folder myplots    Export all plots to a folder
@@ -122,6 +123,7 @@ def _load_plot_exports():
 def main():
     parser = argparse.ArgumentParser(description="BioSuite – Bioinformatics Platform")
     parser.add_argument("--gui", action="store_true", help="Launch modern graphical interface")
+    parser.add_argument("--cli", action="store_true", help="Force the plain interactive CLI")
     parser.add_argument("--batch", action="store_true", help="Batch export all plots to PDF")
     parser.add_argument("--pdf", type=str, default="biosuite_report.pdf", help="PDF filename for batch")
     parser.add_argument("--export-folder", type=str, help="Export all plots to a folder")
@@ -130,6 +132,9 @@ def main():
     parser.add_argument("--benchmark", action="store_true", help="Run performance benchmarks")
     parser.add_argument("--quiet", action="store_true", help="Run quietly (no prompts)")
     args = parser.parse_args()
+
+    if args.cli:
+        return main_cli(["--cli"])
 
     if args.benchmark:
         run_benchmark()

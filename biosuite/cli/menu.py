@@ -7,7 +7,9 @@ Supports both interactive menu mode and non-interactive command mode:
     biosuite nw AGTACGCA TATGC  # Commands take positional arguments
 """
 import argparse
+import errno
 import os
+import pathlib
 import re
 import sys
 
@@ -41,7 +43,8 @@ from ..core.gwas import (
     run_gwas,
 )
 from ..core.log import get_logger
-from ..core.utils import config, save_config, set_theme
+from ..core.sequence import IUPAC_NUCLEOTIDES
+from ..core.utils import config, save_config, set_theme, smart_open
 from ..core.workflow.batch import BatchProcessor, format_batch_report
 from ..core.workflow.pipeline import Pipeline, format_pipeline_report
 from ..core.workflow.report import (
@@ -56,6 +59,41 @@ B = '\033[1m'   # Bold
 D = '\033[2m'   # Dim
 R = '\033[0m'   # Reset
 M = '\033[95m'  # Magenta
+
+_ANSI_ESCAPE = re.compile(r"\x1b\[[0-9;]*m")
+
+
+class _AnsiStrippingStream:
+    """Text stream proxy for terminals that do not render ANSI SGR codes."""
+
+    def __init__(self, stream):
+        self._stream = stream
+
+    def write(self, text):
+        return self._stream.write(_ANSI_ESCAPE.sub('', text))
+
+    def flush(self):
+        return self._stream.flush()
+
+    def __getattr__(self, name):
+        return getattr(self._stream, name)
+
+
+def _configure_terminal_colors(plain=False):
+    """Use ANSI only where the terminal is known to render it.
+
+    The interactive menu is intentionally readable in a legacy Windows console
+    and in Qoder/CI capture windows, where raw ``\\x1b[92m`` text would also
+    break column alignment.  ``BIOSUITE_FORCE_COLOR=1`` opts back in.
+    """
+    if plain or os.environ.get("NO_COLOR") or os.environ.get("BIOSUITE_NO_COLOR"):
+        sys.stdout = _AnsiStrippingStream(sys.stdout)
+        return
+    if os.name != "nt":
+        return
+    if os.environ.get("BIOSUITE_FORCE_COLOR") == "1":
+        return
+    sys.stdout = _AnsiStrippingStream(sys.stdout)
 
 
 # ── Command Registry for Non-Interactive Mode ─────────────────────────────────
@@ -222,6 +260,175 @@ def _read_numbers(path):
     return np.array(values)
 
 
+#: Registry operands that name a sequence rather than a file.  ``blast`` is
+#: deliberately absent: its ``query``/``database`` are always file paths.
+SEQUENCE_OPERANDS = frozenset({'sequence', 'seq1', 'seq2'})
+
+#: Suffixes that make an absent operand a file path rather than a literal.  A
+#: value outside this set is handed to the core as a literal, so the core (not
+#: the resolver) reports IUPAC errors such as ``ATCG123``.
+_SEQUENCE_FILE_SUFFIXES = (
+    '.fa', '.fasta', '.fna', '.fas', '.ffn', '.faa', '.frn', '.seq',
+    '.txt', '.fastq', '.fq', '.gz', '.bz2', '.zst',
+)
+
+_COMPRESSED_SUFFIXES = ('.gz', '.bz2')
+
+
+def _is_sequence_literal(value):
+    """Whether every character of *value* is an IUPAC nucleotide or gap/mask."""
+    return bool(value) and all(c in IUPAC_NUCLEOTIDES for c in value)
+
+
+def _looks_like_a_path(value):
+    """Whether an absent operand names a file rather than a literal sequence.
+
+    A path separator or a known sequence-file suffix decides first.  A leading
+    ``~`` always names a home-relative path.  A leading dot names a hidden file
+    unless every character is a sequence character, so ``...`` and ``.ATCG``
+    stay literals while ``.missing`` and ``.fasta`` remain file errors.
+    """
+    if (os.sep in value or '/' in value or '\\' in value
+            or (os.altsep and os.altsep in value)):
+        return True
+    if value.lower().endswith(_SEQUENCE_FILE_SUFFIXES):
+        return True
+    if value.startswith('~'):
+        return True
+    if value.startswith('.') and not _is_sequence_literal(value):
+        return True
+    return False
+
+
+def _resolve_sequence_operand(value, name):
+    """Resolve one sequence operand into the sequence itself.
+
+    Shapes are accepted in this order: ``-`` (standard input), an existing file
+    path, a literal sequence of IUPAC letters plus the gap/mask characters
+    ``-`` ``.`` ``*``, and otherwise a value that only looks like a path.  The
+    file check comes before the literal one so a file named like a sequence
+    (``data``) is still read as a file; a literal that is not an existing path
+    is never touched on disk.  A value that is neither a literal nor an existing
+    file is reported as a missing file only when it looks like one (a path
+    separator, a leading dot/tilde, or a known sequence-file suffix); everything
+    else reaches the core, which reports the IUPAC error.  A file may hold one
+    FASTA record (plain, ``.gz`` or ``.bz2``) or plain text; anything else is a
+    user error whose message the caller prints verbatim.
+
+    Args:
+        value: the string the user typed (``None`` counts as empty).
+        name: the registry argument name, for error messages.
+
+    Returns:
+        The sequence as a string.
+
+    Raises:
+        ValueError: empty value, unreadable text, multi-record FASTA, empty input.
+        FileNotFoundError: a path-like value that does not exist.
+    """
+    if value == '-':
+        return _sequence_from_text(_read_stdin_sequence(name), 'standard input', name)
+    text = '' if value is None else str(value)
+    if not text.strip():
+        raise ValueError(
+            f"<{name}> is empty; pass a sequence, a file path, or '-' for stdin")
+    compact = ''.join(text.split())
+    if os.path.isfile(text):
+        return _sequence_from_text(_read_text_file(text, name), text, name)
+    if os.path.isdir(text):
+        # A directory is not a sequence file: a name made entirely of sequence
+        # characters (``...``, ``.ATCG``, ``ATCG``) stays a literal, while a
+        # path-like directory name (``seqs``, ``.hidden``) is a usage error.
+        # This also covers Windows, where ``...`` resolves to a directory.
+        if _is_sequence_literal(compact):
+            return compact
+        raise ValueError(f"<{name}> {text} is a directory, not a sequence file")
+    if not _looks_like_a_path(compact):
+        return compact
+    # Path-like but absent: report it as the missing file it names.
+    raise FileNotFoundError(errno.ENOENT, os.strerror(errno.ENOENT), text)
+
+
+def _read_stdin_sequence(name):
+    """Read the sequence piped into ``-``; a terminal is a usage error, not a hang."""
+    stream = sys.stdin
+    if stream is None or stream.isatty():
+        raise ValueError(
+            f"<{name}> '-' reads a sequence from standard input, but stdin is a "
+            "terminal; pipe the sequence in, or pass a file path or a literal "
+            "sequence")
+    text = stream.read()
+    if not text.strip():
+        raise ValueError(f"<{name}> read standard input, but it was empty")
+    return text
+
+
+def _read_text_file(path, name):
+    """Read *path* as UTF-8 text (``.gz``/``.bz2`` decompressed), naming every failure."""
+    try:
+        if str(path).lower().endswith(_COMPRESSED_SUFFIXES):
+            with smart_open(path) as handle:
+                return handle.read()
+        return pathlib.Path(path).read_text(encoding="utf-8-sig")
+    except UnicodeDecodeError as exc:
+        raise ValueError(f"<{name}> {path} is not a UTF-8 text file") from exc
+    except OSError as exc:
+        reason = exc.strerror or exc
+        raise ValueError(f"<{name}> {path} could not be read: {reason}") from exc
+
+
+def _sequence_from_text(text, source, name):
+    """Turn file or stdin text into one sequence: a FASTA record or plain letters."""
+    if text.lstrip().startswith('>'):
+        return _one_fasta_record(_fasta_records(text, source), source, name)
+    sequence = ''.join(text.split())
+    if not sequence:
+        raise ValueError(f"<{name}> {source} contains no sequence")
+    return sequence
+
+
+def _fasta_records(text, source):
+    """The FASTA records in *text*.
+
+    A real file is parsed by :func:`biosuite.core.sequence.read_fasta`, so the CLI
+    accepts everything the library accepts (compressed input, BOM, multi-line
+    records).  Standard input arrived as text and is split here with the same
+    rules: a '>' line opens a record, blank lines are ignored, other lines extend
+    the current record.
+    """
+    from ..core.sequence import read_fasta
+
+    if os.path.isfile(source):
+        return read_fasta(source) or []
+    records = []
+    header = None
+    body = []
+    for line in text.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        if line.startswith('>'):
+            if header is not None:
+                records.append((header, ''.join(body)))
+            header, body = line[1:].strip(), []
+        else:
+            body.append(line)
+    records.append((header, ''.join(body)))
+    return records
+
+
+def _one_fasta_record(records, source, name):
+    """The body of the single FASTA record among *records*."""
+    if len(records) != 1:
+        raise ValueError(
+            f"<{name}> {source} holds {len(records)} FASTA records; "
+            "one sequence is required")
+    sequence = ''.join(records[0][1].split())
+    if not sequence:
+        raise ValueError(f"<{name}> the FASTA record in {source} has an empty sequence")
+    return sequence
+
+
 def _save_figure(fig, output):
     """Write the rendered figure out and hand it back to pyplot."""
     import matplotlib.pyplot as plt
@@ -367,7 +574,16 @@ def _execute_command(cmd_name, args):
 
     # Dynamic import and call
     func = _import_func(entry['func'])
-    func_args = [getattr(args, a) for a in entry['args'] if hasattr(args, a)]
+    try:
+        func_args = [_resolve_sequence_operand(getattr(args, a), a)
+                     if a in SEQUENCE_OPERANDS else getattr(args, a)
+                     for a in entry['args'] if hasattr(args, a)]
+    except FileNotFoundError as exc:
+        print(f"File not found: {exc.filename or exc}")
+        return 2
+    except ValueError as exc:
+        print(f"Error: {exc}")
+        return 2
     func_kwargs = {}
     for k, v in entry.get('kwargs', {}).items():
         if hasattr(args, k):
@@ -415,6 +631,14 @@ def _launch_gui():
     from ..gui.main_window import BioSuiteApp
     app = BioSuiteApp()
     app.mainloop()
+
+
+def _gui_can_be_tried():
+    """Only auto-open the GUI from a real interactive terminal."""
+    return (sys.stdin is not None
+            and getattr(sys.stdin, "isatty", lambda: False)()
+            and sys.stdout is not None
+            and getattr(sys.stdout, "isatty", lambda: False)())
 
 
 def _launch_api(port=8000):
@@ -480,11 +704,16 @@ def _build_parser():
         epilog="""Examples:
   biosuite                          Interactive menu
   biosuite gc ATCGATCG              GC content
+  biosuite gc seq.fa                GC content of a FASTA or plain-text file
+  cat seq.fa | biosuite gc -        GC content from standard input
   biosuite translate ATCGATCG       Translate DNA
   biosuite nw AGTACGCA TATGC        Alignment
   biosuite gui                      Launch GUI
   biosuite api --port 8000          Launch API server
   biosuite theme dark-purple        Change theme
+
+A sequence argument is a literal sequence, the path of a FASTA or plain-text
+file, or '-' to read the sequence from standard input.
 
 Available commands:
   """ + ', '.join(sorted(COMMAND_REGISTRY.keys()))
@@ -495,6 +724,8 @@ Available commands:
                         help='Arguments for the command')
     parser.add_argument('--gui', action='store_true',
                         help='Launch GUI application')
+    parser.add_argument('--cli', action='store_true',
+                        help='Force the plain interactive CLI (skip GUI and colour)')
     parser.add_argument('--api', action='store_true',
                         help='Launch REST API server')
     parser.add_argument('--port', type=int, default=8000,
@@ -708,9 +939,10 @@ def search_menu(query):
         print(f"    {B}{G}{number}{R}  {name}")
 
 
-def main_cli(argv=None):
+def main_cli(argv=None, plain=False):
     """Main CLI entry point. Supports interactive menu and non-interactive commands."""
     _enable_utf8_stdio()
+    _configure_terminal_colors(plain)
 
     parser = _build_parser()
 
@@ -738,7 +970,22 @@ def main_cli(argv=None):
                     if i < len(args.cmd_args):
                         setattr(cmd_args, arg_name, args.cmd_args[i])
             return _execute_command(args.command, cmd_args)
-        return 0
+        if not args.cli:
+            return 0
+        plain = True
+        _configure_terminal_colors(plain)
+    elif not plain and _gui_can_be_tried():
+        # A terminal launch is GUI-first; a headless or Tk-less host gets a
+        # readable plain-text CLI instead of a traceback or raw ANSI.
+        try:
+            _launch_gui()
+        except Exception as exc:  # noqa: BLE001 — GUI failure must not kill the CLI
+            print(f"GUI unavailable ({type(exc).__name__}); starting the plain CLI.",
+                  file=sys.stderr)
+            plain = True
+            _configure_terminal_colors(plain)
+        else:
+            return 0
 
     # Interactive mode. run.py no longer applies the theme up front, so
     # lightweight operations never load the plotting stack; the menu applies

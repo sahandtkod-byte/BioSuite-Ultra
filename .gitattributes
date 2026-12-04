@@ -16,6 +16,10 @@
 *.yml text
 *.yaml text
 
+# The packaged capability manifest is hashed byte-for-byte by the CLI,
+# packaging tests and CI; keep LF on Windows checkouts too.
+biosuite/capabilities/capabilities.json text eol=lf
+
 # Docker
 Dockerfile text
 

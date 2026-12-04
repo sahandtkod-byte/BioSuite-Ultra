@@ -63,7 +63,15 @@ fidelity as successful runs.
 
 ## Limits
 
-- No network access at runtime; all engines are local.
+- Local by default: every analysis engine runs in-process and needs no network
+  at runtime, and unit tests never reach the network.  The exceptions are
+  opt-in and explicit: the interactive database-search and fetch options
+  (`search_ncbi`/`search_uniprot`/`search_pdb`/`search_kegg`/`search_ensembl`/
+  `search_all` and the matching `fetch_*` helpers, plus the enrichment lookups)
+  contact public scientific databases when the user asks for a remote source,
+  and the API server listens on a socket.  `blast` is not one of them: it runs
+  local BLAST+ (with a built-in k-mer fallback) and never contacts a remote
+  service.  Treat a run as offline unless a command names a remote database.
 - Do not parse human-readable CLI output; use `manifest` for machine-readable
   discovery and the REST API for structured results.
 - The interactive menu has 117 options; only the 22 documented subcommands are
