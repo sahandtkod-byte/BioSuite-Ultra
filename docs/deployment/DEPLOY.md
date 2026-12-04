@@ -97,8 +97,8 @@ pip install "biosuite-ultra[full]"      # all optional features
 ## Current Version
 **v7.0.0** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
 
-7.0.0 is the version in this source tree; when it is released it is published to PyPI
-(`biosuite-ultra==7.0.0`); the release process keeps the two in step.
+7.0.0 is released to PyPI as `biosuite-ultra==7.0.0`; the release process keeps the
+tagged source and the published artifacts in step.
 
 ### What's New
 - Scientific correctness fixes to pairwise alignment, ChIP-seq peak calling and coverage,

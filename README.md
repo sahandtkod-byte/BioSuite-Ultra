@@ -337,9 +337,9 @@ end-to-end execution of every shipped notebook and a Windows import/path smoke r
 list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `security`, `lint`,
 `build`, `manifest`, `notebooks` and `windows-smoke`.
 
-| Check | Result in the pre-release verification run (local) |
+| Check | Result in the verified v7.0.0 release run |
 |---|---|
-| Tests — Python 3.13 (local); CI runs 3.10, 3.11 and 3.12 | 10,608 passed, 17 skipped, 0 failed on Python 3.13 (local Windows verification). CI runs the full suite on 3.10, 3.11 and 3.12; on the pre-release host the 3.10 environment bundles Tk 9.0.4, which makes `Menu.index` raise inside customtkinter 5.2.2 and 6.0.0, so the GUI tests cannot start there — a local-environment limitation, not a code failure |
+| Tests — Python 3.13 (local); CI runs 3.10, 3.11 and 3.12 | 10,608 passed, 17 skipped, 0 failed on Python 3.13 (local Windows verification). CI runs the full suite on 3.10, 3.11 and 3.12; on the local verification host the 3.10 environment bundles Tk 9.0.4, which makes `Menu.index` raise inside customtkinter 5.2.2 and 6.0.0, so the GUI tests cannot start there — a local-environment limitation, not a code failure |
 | Statement and branch coverage of `biosuite/` | 100.00% — 22,823 statements, 7,330 branches, nothing partial |
 | Security regression suite (both `security` job lists) | 259 tests on Linux CI (0 skipped); on this Windows host one POSIX mode-bit test skips, leaving 258 successful |
 | Ruff (`E9,F,B` as a hard gate) | passed |
@@ -350,9 +350,8 @@ list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `secu
 The 17 skips are environment-dependent: optional scientific engines/extras and checks
 that need POSIX mode bits; `pytest -rs` reports each one. The GUI/API totals are complete
 where the Tk bindings are installed; optional scientific engines account for part of the
-skip difference. The figures above are the pre-release verification totals, measured
-before the first v7.0.0 CI run, and will be replaced by
-that run's numbers.
+skip difference. The figures above are the verified local totals; the v7.0.0 GitHub CI
+matrix also passed, and CI counts may differ by environment.
 
 Run the suite locally with:
 

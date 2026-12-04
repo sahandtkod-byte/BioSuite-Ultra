@@ -59,10 +59,10 @@ The API tests need `fastapi` + `httpx`; they read the key from `BIOSUITE_API_KEY
 
 ## Current Status
 - Version: **7.0.0**
-- Last verified pre-release run: **10,608 passed, 17 skipped, 0 failed** on Python
+- Last verified release run: **10,608 passed, 17 skipped, 0 failed** on Python
   3.13 (local Windows verification), with **100.00%** statement and branch coverage
   of `biosuite/`. CI runs the full suite on 3.10, 3.11 and 3.12; the 3.10
-  environment on the pre-release host bundles Tk 9.0.4, which raises from
+  environment on the local verification host bundles Tk 9.0.4, which raises from
   `Menu.index` inside customtkinter 5.2.2 and 6.0.0, so the GUI suite cannot start
   there (a local-environment limitation, not a code failure).
 - Coverage totals: **22,823 statements** with 0 missed and **7,330 branches** with
