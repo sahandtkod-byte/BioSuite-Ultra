@@ -58,7 +58,7 @@ pytest tests/ --cov=biosuite     # coverage
 The API tests need `fastapi` + `httpx`; they read the key from `BIOSUITE_API_KEY`.
 
 ## Current Status
-- Version: **7.0.0**
+- Version: **7.0.1**
 - Last verified release run: **10,608 passed, 17 skipped, 0 failed** on Python
   3.13 (local Windows verification), with **100.00%** statement and branch coverage
   of `biosuite/`. CI runs the full suite on 3.10, 3.11 and 3.12; the 3.10

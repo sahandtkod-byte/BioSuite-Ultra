@@ -393,7 +393,7 @@ No part of this project is validated for clinical or diagnostic use.
 
 ## Project status
 
-The current version is **7.0.0**; see [CHANGELOG.md](CHANGELOG.md) for the full list of
+The current version is **7.0.1**; see [CHANGELOG.md](CHANGELOG.md) for the full list of
 changes in this release.
 
 ---
@@ -437,7 +437,7 @@ If you use BioSuite Ultra in your research, please cite it using the metadata in
   author  = {Sahand Touri},
   title   = {BioSuite Ultra: Comprehensive Open-Source Bioinformatics Platform},
   year    = {2026},
-  version = {7.0.0},
+  version = {7.0.1},
   doi     = {10.5281/zenodo.21256296},
   url     = {https://github.com/sahandtkod-byte/BioSuite-Ultra}
 }

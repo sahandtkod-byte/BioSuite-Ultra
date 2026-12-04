@@ -1,5 +1,18 @@
 # Changelog
 
+## [7.0.1] - 2026-12-04
+
+Documentation and package-metadata patch. No analysis code, API route, CLI
+behaviour, capability entry or scientific algorithm changed.
+
+### Changed
+
+- README/DEVELOPMENT/DEPLOY now describe 7.0.0 as released and CI-verified;
+  pre-release placeholders are gone.
+- The PyPI long description is refreshed from the final release README.
+- Package version advanced from 7.0.0 to 7.0.1 so PyPI can receive the
+  corrected metadata without reusing a published version.
+
 ## [7.0.0] - 2026-11-27
 
 Quality and platform release. No new analysis modules, API routes, capability
