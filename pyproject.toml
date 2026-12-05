@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "biosuite-ultra"
 version = "7.1.0"
-description = "Integrated pure-Python bioinformatics platform: 47 analysis modules for sequence, genomics, transcriptomics and population genetics, 105 plotting functions, molecular cloning with 169 restriction enzymes, and a library/CLI/GUI/REST/MCP-agent-gateway interface set"
+description = "Pure-Python bioinformatics platform: 47 analysis modules, CLI, GUI, Python API, REST, and an MCP agent gateway for a 341-capability catalog"
 readme = "README.md"
 license = {text = "MIT"}
 requires-python = ">=3.10"
@@ -17,6 +17,7 @@ keywords = [
     "transcriptomics", "sequence-analysis", "ngs", "phylogenetics",
     "population-genetics", "molecular-cloning", "restriction-enzymes",
     "crispr", "single-cell", "machine-learning", "scientific-computing",
+    "mcp", "model-context-protocol", "agent-gateway", "rest-api",
 ]
 classifiers = [
     "Development Status :: 5 - Production/Stable",

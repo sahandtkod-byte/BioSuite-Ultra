@@ -5,11 +5,25 @@
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://github.com/sahandtkod-byte/BioSuite-Ultra)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-An integrated, pure-Python bioinformatics platform: 47 analysis modules for sequence,
-genomics, transcriptomics and population genetics, a 105-function plotting library, molecular
-cloning with a 169-enzyme restriction table, and reproducible workflows — usable as a Python
-library, a CLI, a desktop GUI, a REST API or an MCP agent gateway that exposes all 341
-catalogued capabilities to external agents.
+BioSuite Ultra is a pure-Python bioinformatics platform with **one reviewed capability catalog
+for humans and AI agents**. The same functions power a Python library, CLI, desktop GUI, REST
+API and an MCP agent gateway — so an analysis you explore by hand becomes a script, a service
+or an agent tool call without a rewrite.
+
+It ships 47 analysis modules, a 105-function plotting library, molecular cloning with 169
+restriction enzymes, and reproducible workflows. The base install runs offline; external
+engines and network access are opt-in.
+
+| You are building... | Start with... |
+|---|---|
+| A student or researcher working interactively | `pip install biosuite-ultra` → `biosuite` (menu), `biosuite-gui`, or `import biosuite` |
+| An application or service | REST API: 45 routes under `/api/v1/*` (`pip install "biosuite-ultra[api]"`) |
+| An AI agent | MCP stdio (`biosuite mcp`, 12 tools) or `/agent/v1` (8 routes); discovery is built in |
+| A reproducible pipeline | Python API + provenance + `workflow` / `batch` capabilities |
+
+All 341 catalogued capabilities are described with exact JSON Schemas; 306 are invocable (225
+synchronous, 81 job-capable) and every other id answers with a structured refusal and a
+concrete reason.
 
 ---
 
@@ -78,7 +92,7 @@ interfaces and heavier scientific dependencies:
 
 | Extra | Install | Adds |
 |---|---|---|
-| `api` | `pip install "biosuite-ultra[api]"` | FastAPI, Uvicorn, JWT auth, rate limiting |
+| `api` | `pip install "biosuite-ultra[api]"` | FastAPI, Uvicorn, JWT auth, rate limiting; also enables the four MCP job tools |
 | `gui` | `pip install "biosuite-ultra[gui]"` | CustomTkinter desktop application |
 | `notebook` | `pip install "biosuite-ultra[notebook]"` | IPython magics and ipywidgets |
 | `bio` | `pip install "biosuite-ultra[bio]"` | goatools, gseapy, scanpy, scikit-bio, cobra and other domain packages |
@@ -219,19 +233,45 @@ Endpoint groups: `sequence`, `alignment`, `blast`, `phylogeny`, `expression`, `p
 `crispr`, `epitope`, `metagenomics`, `database`, `file`, `plotting`, `provenance`, `workflow`,
 `modules`, `admin`. Full details in [API_GUIDE.md](API_GUIDE.md).
 
-### Agent gateway (MCP)
+### Agent gateway (MCP and REST)
 
-An external agent can discover the capability catalog and run analyses without writing
-Python, over MCP stdio or the `/agent/v1` routes:
+An external agent can discover the reviewed catalog and run analyses without writing Python,
+over MCP stdio or the `/agent/v1` routes. BioSuite ships **no model and no prompts**: it is the
+tool layer the agent calls.
 
 ```bash
-pip install biosuite-ultra
-biosuite mcp                              # MCP server on stdin/stdout
-python -m biosuite.mcp                    # the same server
+pip install biosuite-ultra                  # discovery + synchronous tools
+pip install "biosuite-ultra[api]"           # adds the four job tools
+biosuite mcp                                # MCP server on stdin/stdout
+python -m biosuite.mcp                      # the same server
 
-biosuite tools sequence                   # search the catalog
+biosuite tools sequence                     # search the catalog from a terminal
 biosuite tools describe sequence.gc_content
 biosuite invoke sequence.gc_content '{"seq":"ATCGATCG"}'
+```
+
+Standard MCP client configuration for a local stdio server (no token needed):
+
+```json
+{
+  "mcpServers": {
+    "biosuite": {
+      "command": "python",
+      "args": ["-m", "biosuite.mcp"]
+    }
+  }
+}
+```
+
+Set `BIOSUITE_AGENT_ALLOW_NETWORK=1` in the client's `env` block to let the agent use the twelve
+public-database capabilities (NCBI, UniProt, PDB, KEGG, Ensembl); they are off by default.
+
+The agent starts with discovery, then invokes — no Python required:
+
+```text
+search_capabilities  query="albumin mRNA"   -> NCBI NM_000477.7
+describe_capability  capability_id="orf_finder.find_orfs"
+invoke_capability    capability_id="sequence.translate" arguments={"seq": "<CDS>"}
 ```
 
 MCP clients see twelve tools — `sequence.gc_content`, `sequence.reverse_complement`,
@@ -242,12 +282,31 @@ described with exact JSON Schemas, safety class and invocation mode; 306 are inv
 (225 synchronous, 81 job-capable) and the remaining 35 are reported as unsupported with the
 reason. By availability the matrix is 232 `ready`, 62 `requires-engine`, 12 `network-required`,
 27 `unsafe` and 8 `blocked`; a capability that cannot run still answers with a structured
-refusal instead of disappearing. Arguments are validated against the descriptor before the call,
-file paths are confined to the sandbox, the result size and wall clock are bounded, and failures
-use stable error codes. The job tools need the API extra
-(`pip install "biosuite-ultra[api]"`); without it they answer with a structured
-`JOB_NOT_FOUND` while discovery and synchronous calls keep working. Setup and the full protocol
-are in [docs/mcp_quickstart.rst](docs/mcp_quickstart.rst).
+refusal instead of disappearing.
+
+**Safety model.**
+
+- Arguments are validated against the published schema before any core code runs.
+- File paths must be relative inside `.biosuite/agent-sandbox`; absolute paths, `..` traversal
+  and output collisions are refused with `PATH_NOT_ALLOWED`.
+- Payload size, result size and wall clock are bounded; failures use stable error codes.
+- Network is off unless `BIOSUITE_AGENT_ALLOW_NETWORK=1`; the gateway runs no shell and needs
+  no credentials.
+- 27 `unsafe` and 8 `blocked` ids are refused; every `unsupported` id names its reason.
+
+**Worked example.** With network enabled, a student-style request — “find albumin and translate
+it” — resolves through `search_ncbi` → `fetch_ncbi_sequence` (`NM_000477.7`) → `find_orfs`
+(609-aa CDS) → `sequence.translate`, and the translated sequence is byte-identical to the
+UniProt reference `P02768`.
+
+**What it is not.** BioSuite Ultra does not ship a model and does not decide what to run; the
+calling agent does. The optional `BIOSUITE_AGENT_TOKEN` gate is for hand-written JSON-RPC
+clients that can send `params.token`; standard MCP clients run without it on a local stdio pipe.
+
+The job tools need the API extra (`pip install "biosuite-ultra[api]"`); without it they answer
+with a structured `JOB_NOT_FOUND` while discovery and synchronous calls keep working. Setup and
+the full protocol are in [docs/mcp_quickstart.rst](docs/mcp_quickstart.rst); the machine-facing
+guide is [docs/for_agents.md](docs/for_agents.md).
 
 ### Notebooks
 
