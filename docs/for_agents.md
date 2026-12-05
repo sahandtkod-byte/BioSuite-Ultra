@@ -17,12 +17,20 @@ Ultra locally. Everything here works offline; the tool never phones home.
 - Python: `from biosuite.capabilities.catalog import list_capabilities` and
   `from biosuite.capabilities.discovery import discover_availability`. The
   manifest lives in `biosuite.capabilities.manifest.manifest_json`.
-- Scope note (6.5.0): structured input/output schemas and fallback metadata
-  exist only for the curated MCP-exposed subset (the four `mcp_exposed`
-  catalog entries, projected by `biosuite.capabilities.mcp`). The full catalog
-  carries id, description, purity, surfaces and requirements only; complete
-  I/O and fallback metadata for every capability is deferred to a later
-  release, not silently absent.
+- Scope note (7.1.0): every one of the 341 catalogued ids has an agent descriptor
+  in `biosuite.capabilities.agent_schemas` (a generated sidecar, checked into the
+  package and re-derived by the test suite) with its JSON Schema, safety class,
+  invocation mode and `path_modes` (the reviewed input/output and file/directory
+  sandbox mode of each path parameter). 306 are invocable (225 `sync`, 81
+  `sync+job`) and 35 are `unsupported` with the reason, so absence is explicit
+  rather than silent. By
+  availability the matrix is 232 `ready`, 62 `requires-engine`, 12
+  `network-required`, 27 `unsafe` and 8 `blocked`; every non-ready row carries
+  the reason and the smallest fix. A capability that cannot run answers with a
+  structured refusal (`CAPABILITY_UNSUPPORTED`, `SAFETY_REFUSED`,
+  `ENGINE_UNAVAILABLE`, `NETWORK_DISABLED`) instead of disappearing. The
+  curated MCP-exposed subset (four `mcp_exposed` entries projected by
+  `biosuite.capabilities.mcp`) keeps its hand-written schemas.
 
 ## Exit codes for `manifest` and `doctor`
 
@@ -51,8 +59,11 @@ Long analyses run as persistent local jobs over SQLite
 (`.biosuite-jobs/jobs.sqlite3`): `POST /api/v1/jobs` (202),
 `GET /api/v1/jobs/{id}`, `GET /api/v1/jobs/{id}/result`,
 `POST /api/v1/jobs/{id}/cancel`. Jobs are owner-isolated; execution is
-subject to a per-job time budget. The allowlist is intentionally small
-(currently `sequence.gc_content`).
+subject to a per-job time budget. The legacy allowlist is intentionally small
+(`sequence.gc_content`); the agent gateway's `/agent/v1/jobs` accepts the 81
+capabilities whose descriptor is `sync+job`. The MCP/CLI job tools need the
+API extra (`pip install "biosuite-ultra[api]"`); on a base install they answer
+with a structured `JOB_NOT_FOUND` and the server keeps running.
 
 ## Provenance
 
@@ -60,6 +71,32 @@ Every API job records how its result was produced (capability id, payload
 digest, engine state) through the provenance bridge
 (`biosuite/api/provenance.py`), and core refusals are recorded with the same
 fidelity as successful runs.
+
+## Agent gateway (MCP and `/agent/v1`)
+
+- `biosuite mcp` (or `python -m biosuite.mcp`) serves MCP over
+  newline-delimited JSON-RPC 2.0 on stdin/stdout; diagnostics go to stderr only.
+  `BIOSUITE_AGENT_TOKEN` is an optional fail-closed gate for hand-written
+  JSON-RPC clients: `initialize` must then carry the same value in
+  `params.token` (a short token stops the server at startup). Standard MCP
+  clients cannot send that field, so leave the variable unset for them; the
+  stdio server is already reachable only by the process that spawned it.
+- `tools/list` returns twelve tools: the four curated sequence tools and the
+  gateway tools `search_capabilities`, `describe_capability`,
+  `invoke_capability`, `job_submit`, `job_status`, `job_result`, `job_cancel`,
+  `gateway_health`. Any invocable capability runs through `invoke_capability`.
+- `resources/list` exposes `biosuite://catalog/manifest`,
+  `biosuite://agent/descriptors` and `biosuite://health`.
+- Application failures are JSON-RPC errors with `code: -32000` and a stable
+  `data.code_id`; request-level `-32700`/`-32600`/`-32601`/`-32602` mean the
+  request could not be dispatched. Codes never change meaning.
+- The same capabilities are on the CLI (`biosuite tools`, `biosuite invoke`)
+  and under `/agent/v1` (`tools`, `tools/{id}`, `health`, `invoke`, `jobs`).
+- Results with no JSON form (for example a live figure) are replaced by a
+  `{"$handle": ..., "$type": ..., "lossy": true}` marker with `lossless: false`.
+  Handles live only in the server process and are not retrievable through the
+  twelve tools; choose capabilities whose output schema is JSON for agent use.
+- Setup and the full protocol are in `docs/mcp_quickstart.rst`.
 
 ## Limits
 

@@ -6,21 +6,23 @@ measured from the tree — keep them accurate if you change the code.
 
 - **47 analysis modules** in `biosuite/core/` (+ `biosuite/core/workflow/`)
 - **12 plotting modules** exposing **167 functions** (105 public); the GUI plot catalogue lists **40 plot types** in 9 categories
-- **11 GUI tabs**, **117 CLI menu options**, **22 direct subcommands**, **45 REST API endpoints** (under `/api/v1/*`)
+- **11 GUI tabs**, **117 CLI menu options**, **22 direct subcommands**, **45 REST API endpoints** (under `/api/v1/*`), **12 MCP tools** and **8 agent routes** (under `/agent/v1/*`)
 - **169 restriction enzymes** (`RESTRICTION_ENZYMES` in `biosuite/core/utils.py`)
-- **47,154 lines** of Python across 106 modules in `biosuite/`
-- **488 test files**; the run recorded under Current Status is the authoritative figure
+- **50,118 lines** of Python across 123 modules in `biosuite/`
+- **499 test files**; the run recorded under Current Status is the authoritative figure
 
 ## Architecture
 ```
 biosuite/
 ├── core/           # 44 domain modules + core/workflow/ (3 modules)
 ├── gui/            # customtkinter app: main_window.py, themes.py, dialogs.py, tabs/ (11)
-├── api/            # FastAPI app: 45 endpoints under /api/v1/*; discovery, readiness, errors and local SQLite jobs
-├── cli/            # menu.py — interactive CLI, 117 options; capabilities.py — manifest/doctor subcommands
+├── api/            # FastAPI app: 45 endpoints under /api/v1/* plus 8 under /agent/v1/*; discovery, readiness, errors and local SQLite jobs
+├── agent/          # external-agent gateway: descriptors consumer, validation, sandbox, invoker, idempotency, MCP server
+├── cli/            # menu.py — interactive CLI, 117 options; capabilities.py — manifest/doctor subcommands; agent.py — tools/invoke/mcp
+├── mcp.py          # `python -m biosuite.mcp` entry point for the MCP stdio server
 ├── notebook/       # Jupyter magics + ipywidgets (optional IPython deps, guarded)
 └── plotting/       # 12 modules, matplotlib + plotly backends
-tests/              # 488 files
+tests/              # 499 files
 benchmarks/         # pytest-benchmark suite
 examples/           # 8 tutorial scripts + 5 notebooks
 docs/               # Sphinx
@@ -58,23 +60,23 @@ pytest tests/ --cov=biosuite     # coverage
 The API tests need `fastapi` + `httpx`; they read the key from `BIOSUITE_API_KEY`.
 
 ## Current Status
-- Version: **7.0.1**
-- Last verified release run: **10,608 passed, 17 skipped, 0 failed** on Python
-  3.13 (local Windows verification), with **100.00%** statement and branch coverage
-  of `biosuite/`. CI runs the full suite on 3.10, 3.11 and 3.12; the 3.10
-  environment on the local verification host bundles Tk 9.0.4, which raises from
-  `Menu.index` inside customtkinter 5.2.2 and 6.0.0, so the GUI suite cannot start
-  there (a local-environment limitation, not a code failure).
-- Coverage totals: **22,823 statements** with 0 missed and **7,330 branches** with
-  0 partial.
+- Version: **7.1.0**
+- Last verified release run: **10,811 passed, 17 skipped, 0 failed** on
+  Windows 10 / Python 3.13.3 (local release gate, four workers, coverage gate),
+  with **100.00%** statement and branch coverage of `biosuite/`. CI runs the full
+  suite on 3.10, 3.11 and 3.12 under Xvfb with Tk bindings installed.
+- Coverage totals: **24,349 statements** with 0 missed and **7,908 branches**
+  with 0 partial.
+- Source size at this head: **50,118 lines** across **123** Python modules in
+  `biosuite/`, with **499** test files under `tests/` (`find biosuite -name '*.py'`
+  and `find tests -name 'test_*.py'`).
 - The 17 skips are environment-dependent (optional scientific engines/extras and
   checks that need POSIX mode bits); they are reported by `pytest -rs` and are not
-  failures.
+  failures. The local gate ran with Tk 8.6, so the GUI tests executed.
 - CI runs the same suite on 3.10/3.11/3.12 with Tk bindings installed, plus lint,
   security, package-build and packaged-manifest jobs, and executes all five shipped
-  notebooks (`.github/workflows/ci.yml`). The two `security` job file lists target
-  **259 tests, 0 skipped, 0 failures** on Linux CI; on this Windows host the
-  POSIX mode-bit test is the one environment skip (258 successful).
+  notebooks (`.github/workflows/ci.yml`). The two `security` job file lists collect
+  **259 tests** (83 + 176) with 0 failures on Linux.
 - Published on PyPI as `biosuite-ultra`
 - Zenodo DOI: 10.5281/zenodo.21256296
 

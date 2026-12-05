@@ -969,6 +969,10 @@ def main_cli(argv=None, plain=False):
                 for i, arg_name in enumerate(entry.get("args", [])):
                     if i < len(args.cmd_args):
                         setattr(cmd_args, arg_name, args.cmd_args[i])
+            from .agent import AGENT_COMMANDS, dispatch_agent_command
+
+            if args.command in AGENT_COMMANDS:
+                return dispatch_agent_command(args.command, args.cmd_args)
             return _execute_command(args.command, cmd_args)
         if not args.cli:
             return 0

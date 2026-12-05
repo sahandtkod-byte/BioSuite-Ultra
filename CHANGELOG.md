@@ -1,5 +1,81 @@
 # Changelog
 
+## [7.1.0] - 2026-12-05
+
+External Agent Gateway. Existing scientific results, the 45 `/api/v1`
+operations, the 117-option menu, the 22 direct subcommands and the 11 GUI tabs
+are unchanged; the capability manifest is byte-identical to v7.0.1.
+
+### Added
+
+- **Agent descriptors for the whole catalog.** `biosuite.capabilities.agent_schemas`
+  (with the generated `agent_schemas.json` sidecar, descriptor schema 1.1.0)
+  describes all 341 ids with JSON Schema, safety class, invocation mode and the
+  reviewed `path_modes` of every file-system parameter: 306 invocable (225
+  synchronous, 81 job-capable) and 35 `unsupported` with the reason. The suite
+  re-derives the sidecar and fails on drift.
+- **Sandboxed invoker.** `biosuite.agent` validates arguments against the
+  published schema, resolves file paths inside `BIOSUITE_AGENT_SANDBOX`
+  (`PATH_NOT_ALLOWED` on escape), refuses network use, enforces payload and
+  timeout limits, and reports stable error codes.
+- **Idempotency.** `IdempotencyCache` replays a finished result for the same
+  key and fingerprint and refuses a reused key with different arguments
+  (`IDEMPOTENCY_CONFLICT`).
+- **MCP server over stdio** (`biosuite.mcp`, `python -m biosuite.mcp`,
+  `biosuite mcp`): JSON-RPC 2.0, revisions `2025-06-18`/`2025-03-26`/
+  `2024-11-05`, twelve tools, three resources, optional
+  `BIOSUITE_AGENT_TOKEN` authentication.
+- **`/agent/v1` REST surface**: `tools`, `tools/{id}`, `health`, `invoke`,
+  `jobs`, `jobs/{id}`, `jobs/{id}/result`, `jobs/{id}/cancel`.
+- **CLI**: `biosuite tools [query]`, `biosuite tools describe <id>`,
+  `biosuite invoke <id> [JSON|-]`, `biosuite mcp`. The command router accepts
+  `tools` and `invoke` without changing any existing option.
+- **Docs**: `docs/mcp_quickstart.rst`, an agent-gateway section in the README
+  and `docs/for_agents.md`.
+
+### Changed
+
+- `biosuite.api.job_executor` keeps the legacy `/api/v1/jobs` allowlist at
+  `sequence.gc_content` and adds the descriptor-derived agent job allowlist for
+  `/agent/v1/jobs`.
+- The API lifespan drops the cached gateway before closing the job store, so a
+  restarted application never reuses a closed store.
+
+### Fixed
+
+- **Base install stays alive when jobs are requested.** Without the `[api]`
+  extra, the first job tool used to end the MCP process through the API
+  dependency guard; `open_job_executor` now catches that guard and the job
+  tools answer with a structured `JOB_NOT_FOUND` while discovery and
+  synchronous calls continue. The quickstart and README say the extra is
+  required for jobs.
+- **Every caller-supplied path is confined.** The reviewed `path_modes` cover
+  `output_*`, `*_r1`/`*_r2`, `reference`, engine `database` names and the
+  input/output direction of `index_dir`/`index_file`; output directories are
+  created inside the sandbox, input directories are accepted, and output
+  collisions or directory/file mismatches are `PATH_NOT_ALLOWED` instead of a
+  raw exception.
+- **REST discovery pages the whole catalog.** `/agent/v1/tools` used to cap at
+  the first 50 of 341 entries while reporting `total: 341`; `cursor` now walks
+  every match, and searches accept a validated `offset`.
+- **Idempotency waiters no longer block for an hour.** Aborting a failed
+  keyed call wakes an identical concurrent caller immediately with a retryable
+  `EXECUTION_ERROR`, and arguments that cannot be fingerprinted as JSON are
+  `INVALID_ARGUMENTS`.
+- **Token documentation matches the protocol.** The token gate is documented
+  for hand-written JSON-RPC clients that can send `params.token`; standard MCP
+  clients run without it, and the misleading `mcpServers` example no longer
+  sets a token that the client cannot present.
+- `docs/for_agents.md` states the 81 agent job capabilities, not 12, and
+  documents lossy `$handle` results.
+
+### Known limits
+
+- GUI behaviour is covered by the automated Tk tests; a human visual pass
+  remains part of the release checklist.
+- Real GitHub CI (3.10–3.12) is the final platform gate; the local release
+  verification ran on Windows/Python 3.13.
+
 ## [7.0.1] - 2026-12-04
 
 Documentation and package-metadata patch. No analysis code, API route, CLI

@@ -1,7 +1,7 @@
 Getting Started
 ===============
 
-This guide will help you get started with BioSuite Ultra v7.0.1.
+This guide will help you get started with BioSuite Ultra v7.1.0.
 
 Installation
 ------------
