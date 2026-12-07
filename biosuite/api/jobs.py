@@ -39,9 +39,13 @@ def _record_job_provenance(**step):
 @asynccontextmanager
 async def jobs_lifespan(app):
     app.state.job_executor = None
+    app.state.agent_gateway = None
     try:
         yield
     finally:
+        # A gateway holds the executor; drop it before the store is closed so
+        # a later lifespan never reuses a dead connection.
+        app.state.agent_gateway = None
         if app.state.job_executor is not None:
             app.state.job_executor.close()
             app.state.job_executor = None

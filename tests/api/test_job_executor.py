@@ -5,7 +5,10 @@ import time
 import pytest
 
 from biosuite.api import job_executor as module
-from biosuite.api.job_executor import JobExecutor, execute, validate_submission
+from biosuite.api.job_executor import (JobExecutor, execute, execution_limit,
+                                       validate_agent_submission,
+                                       validate_submission)
+from biosuite.capabilities import agent_schemas
 from biosuite.api.job_store import JobStore
 
 
@@ -119,3 +122,45 @@ def test_cancel_during_real_execution(tmp_path, monkeypatch):
     finally:
         release.set()
         executor.close()
+
+
+# ── agent gateway jobs ──────────────────────────────────────────────────────
+
+
+@pytest.mark.parametrize('capability,params', [
+    (None, {}), ('', {}), ('no.such.capability', {}),
+    ('sequence.gc_content', {}),
+    ('alignment.needleman_wunsch', []),
+    ('alignment.needleman_wunsch', {'seq1': 5, 'seq2': 'ATGC'}),
+    ('alignment.needleman_wunsch', 'not-a-mapping'),
+])
+def test_agent_submission_validation(capability, params):
+    with pytest.raises(ValueError):
+        validate_agent_submission(capability, params)
+
+
+def test_agent_submission_accepts_a_job_capability():
+    params = {'seq1': 'ATGCGT', 'seq2': 'ATGCGT'}
+    assert validate_agent_submission('alignment.needleman_wunsch', params) == params
+
+
+def test_execution_limit_for_allowlisted_agent_and_unknown_capabilities():
+    assert execution_limit('sequence.gc_content') == module.EXECUTION_SECONDS
+    descriptor = agent_schemas.descriptor('alignment.needleman_wunsch')
+    assert execution_limit('alignment.needleman_wunsch') == (
+        float(descriptor['timeout_seconds']) + module.AGENT_EXECUTION_GRACE)
+    assert execution_limit('no.such.capability') == module.EXECUTION_SECONDS
+
+
+def test_run_one_records_an_agent_error_on_the_job(controlled, monkeypatch):
+    from biosuite.agent import errors
+
+    def broken(*_args):
+        raise errors.AgentError('ENGINE_UNAVAILABLE', 'no engine installed')
+
+    monkeypatch.setattr(module, 'execute', broken)
+    job_id = controlled.submit('owner', 'sequence.gc_content', {'sequence': 'ATGC'})
+    assert controlled.run_one() is True
+    stored = controlled.store.get(job_id)
+    assert stored['state'] == 'failed'
+    assert stored['error'] == 'agent_error:ENGINE_UNAVAILABLE'

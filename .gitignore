@@ -107,3 +107,9 @@ story.md
 biosuite_config.json
 biosuite_session.json
 .env
+
+# Runtime job stores written by the gateway's local executor
+.biosuite-jobs/
+
+# Agent sandbox: holds the caller's input and output files
+.biosuite/

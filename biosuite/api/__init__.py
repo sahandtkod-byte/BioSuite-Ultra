@@ -21,15 +21,16 @@ import re
 import tempfile
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import TYPE_CHECKING, Any, Dict, List, Optional
 from urllib.parse import unquote
 
 import matplotlib
-try:
-    from fastapi import Depends, FastAPI, HTTPException, Query, Request, Security
+
+if TYPE_CHECKING:  # injected into globals() by _load_api_dependencies()
+    from fastapi import (Depends, FastAPI, HTTPException, Query, Request,
+                         Security)
     from fastapi.exceptions import RequestValidationError
     from fastapi.middleware.cors import CORSMiddleware
-    from starlette.exceptions import HTTPException as StarletteHTTPException
     from fastapi.openapi.docs import get_swagger_ui_html
     from fastapi.openapi.utils import get_openapi
     from fastapi.responses import HTMLResponse, JSONResponse
@@ -38,20 +39,39 @@ try:
     from slowapi.errors import RateLimitExceeded
     from slowapi.middleware import SlowAPIMiddleware
     from slowapi.util import get_remote_address
-except ModuleNotFoundError as exc:  # pragma: no cover - subprocess-tested
-    # ``python -m biosuite.api.server`` imports this package before server.py
-    # runs, so the guard must live here; otherwise the user sees a raw
-    # traceback from this import instead of the install instruction.  The
-    # child process cannot import the missing package, so the parent coverage
-    # process never executes this branch; the subprocess test in
-    # tests/api/test_server_entrypoint.py exercises the real behavior.
-    missing = exc.name or "an API dependency"
-    raise SystemExit(
-        "BioSuite API dependencies are not installed "
-        f"(missing: {missing}).\n"
-        "Install them with:\n"
-        "  pip install \"biosuite-ultra[api]\"\n"
-    ) from None
+    from starlette.exceptions import HTTPException as StarletteHTTPException
+
+
+def _load_api_dependencies() -> Dict[str, Any]:
+    """Import the optional API stack, or exit with install instructions."""
+    try:
+        from fastapi import Depends, FastAPI, HTTPException, Query, Request, Security
+        from fastapi.exceptions import RequestValidationError
+        from fastapi.middleware.cors import CORSMiddleware
+        from starlette.exceptions import HTTPException as StarletteHTTPException
+        from fastapi.openapi.docs import get_swagger_ui_html
+        from fastapi.openapi.utils import get_openapi
+        from fastapi.responses import HTMLResponse, JSONResponse
+        from pydantic import BaseModel, Field, field_validator, model_validator
+        from slowapi import Limiter
+        from slowapi.errors import RateLimitExceeded
+        from slowapi.middleware import SlowAPIMiddleware
+        from slowapi.util import get_remote_address
+    except ModuleNotFoundError as exc:
+        # ``python -m biosuite.api.server`` imports this package before server.py
+        # runs, so the guard must live here; otherwise the user sees a raw
+        # traceback from this import instead of the install instruction.
+        missing = exc.name or "an API dependency"
+        raise SystemExit(
+            "BioSuite API dependencies are not installed "
+            f"(missing: {missing}).\n"
+            "Install them with:\n"
+            "  pip install \"biosuite-ultra[api]\"\n"
+        ) from None
+    return locals()
+
+
+globals().update(_load_api_dependencies())
 
 from biosuite import __version__
 from biosuite.api.auth import (
@@ -68,6 +88,7 @@ from biosuite.api.capabilities import (
 from biosuite.api.config import dev_mode
 from biosuite.api.auth import ROUTE_SCOPES
 from biosuite.api.jobs import jobs_lifespan, router as jobs_router
+from biosuite.api.agent_gateway import router as agent_gateway_router
 from biosuite.api.scopes import JOB_ROUTE_SCOPES
 from biosuite.api.errors import (
     ENVELOPE_HEADER,
@@ -141,7 +162,7 @@ app.add_middleware(
     allow_credentials=_cors_allow_credentials,
     allow_methods=["GET", "POST", "OPTIONS"],
     allow_headers=["X-API-Key", "Authorization", "Content-Type",
-                   REQUEST_ID_HEADER, ENVELOPE_HEADER],
+                   "Idempotency-Key", REQUEST_ID_HEADER, ENVELOPE_HEADER],
 )
 
 # WS2: every response carries X-Request-ID.  A caller-supplied id is echoed
@@ -155,6 +176,11 @@ app.add_middleware(RequestIDMiddleware)
 app.include_router(capabilities_router)
 ROUTE_SCOPES.update(JOB_ROUTE_SCOPES)
 app.include_router(jobs_router)
+
+# v7.1: external agent gateway.  A separate /agent/v1 prefix keeps the legacy
+# 45-operation /api/v1 surface byte-for-byte compatible; the router inherits
+# the application's key dependency, scoped-key check, request id and limiter.
+app.include_router(agent_gateway_router)
 
 
 # ── Data-access confinement ──────────────────────────────────────────────────

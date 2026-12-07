@@ -95,13 +95,23 @@ pip install "biosuite-ultra[full]"      # all optional features
 | `twine: command not found` | Run `pip install twine` |
 
 ## Current Version
-**v7.0.1** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
+**v7.1.0** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
 
-7.0.1 is a documentation and PyPI-metadata refresh of 7.0.0; it publishes no code
-behaviour change. 7.0.0 remains the first release of this quality/platform line.
+7.1.0 adds the external agent gateway: MCP over stdio, the `/agent/v1` routes,
+CLI `tools`/`invoke`/`mcp`, and descriptors for all 341 catalogued
+capabilities. The 45 `/api/v1` operations, the capability manifest and every
+existing result are unchanged.
 
-### What's New
-- Scientific correctness fixes to pairwise alignment, ChIP-seq peak calling and coverage,
+### What's New in 7.1.0
+- MCP server over stdio with twelve tools and three resources, optional token auth
+- `search_capabilities`, `describe_capability`, `invoke_capability` and the four job tools
+- Sandboxed invocation: schema validation, path confinement, no network, stable error codes
+- Descriptors for all 341 catalogued capabilities (306 invocable: 225 synchronous,
+  81 job-capable; 35 with a stated reason)
+- 8 routes under `/agent/v1/*`; the 45 `/api/v1` operations are unchanged
+- `biosuite tools`, `biosuite invoke` and `biosuite mcp` on the CLI
+
+### What's New in 7.0.0 to pairwise alignment, ChIP-seq peak calling and coverage,
   docking, multiple sequence alignment and differential expression
 - Security hardening: no default credentials, confined file access, restricted CORS,
   authenticated documentation endpoints

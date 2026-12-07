@@ -367,9 +367,11 @@ def test_malformed_config_fails_closed_at_startup():
     import sys
 
     environment = dict(os.environ, BIOSUITE_SCOPED_KEYS="startup-secret:unknown")
+    # A cold import of the FastAPI stack takes seconds, and a loaded machine
+    # (parallel workers) stretched it past 30 s on one run.
     result = subprocess.run(
         [sys.executable, "-c", "import biosuite.api.auth"],
-        env=environment, capture_output=True, text=True, timeout=30,
+        env=environment, capture_output=True, text=True, timeout=120,
     )
     assert result.returncode != 0
     assert "ScopesConfigurationError" in result.stderr

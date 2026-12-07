@@ -97,6 +97,15 @@ ROUTE_SCOPES = {
     ("POST", "/api/v1/file/detect-format"): "execute",
     ("POST", "/api/v1/file/read"): "execute",
     ("POST", "/api/v1/provenance/record"): "execute",
+    # v7.1 external agent gateway (separate prefix; legacy surface unchanged)
+    ("GET", "/agent/v1/tools"): "read",
+    ("GET", "/agent/v1/tools/{capability_id}"): "read",
+    ("GET", "/agent/v1/health"): "read",
+    ("POST", "/agent/v1/invoke"): "execute",
+    ("POST", "/agent/v1/jobs"): "execute",
+    ("GET", "/agent/v1/jobs/{job_id}"): "read",
+    ("GET", "/agent/v1/jobs/{job_id}/result"): "read",
+    ("POST", "/agent/v1/jobs/{job_id}/cancel"): "execute",
 }
 
 

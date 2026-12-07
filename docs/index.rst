@@ -12,6 +12,7 @@ a command-line interface, a desktop GUI or a REST API.
    :caption: Contents:
 
    getting_started
+   mcp_quickstart
    tutorials/index
    api/index
 
@@ -26,6 +27,9 @@ Features
 - **Desktop GUI**: CustomTkinter application with 11 tabs and three themes
 - **CLI**: interactive menu with 117 options plus 22 direct subcommands
 - **REST API**: 45 FastAPI routes under ``/api/v1/*``
+- **Agent gateway**: MCP server over stdio and 8 routes under ``/agent/v1/*``;
+  descriptors for all 341 catalogued capabilities (306 invocable, 35 with a
+  stated reason)
 - **Pure Python core**: no external bioinformatics binaries required
 - **Optional external tools**: BLAST+, Clustal Omega, MUSCLE and MAFFT are used when present
 

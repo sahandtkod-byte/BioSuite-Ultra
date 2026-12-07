@@ -6,6 +6,9 @@ import sqlite3
 import threading
 import time
 
+from biosuite.agent.errors import AgentError
+from biosuite.agent.invoker import invoke_capability
+from biosuite.capabilities import agent_schemas
 from biosuite.capabilities.catalog import get_capability
 from biosuite.core.sequence import gc_content
 
@@ -15,6 +18,14 @@ from .provenance import current_correlation, run_with_correlation
 MAX_SEQUENCE = 100000
 EXECUTION_SECONDS = 5.0
 ALLOWLIST = frozenset({'sequence.gc_content'})
+
+# The agent gateway offers jobs only for capabilities whose descriptor says so
+# (``sync+job``): bounded JSON arguments, a deterministic JSON result and a
+# timeout.  The legacy ``/api/v1/jobs`` allowlist above is unchanged.
+AGENT_JOB_ALLOWLIST = frozenset(
+    row['capability_id'] for row in agent_schemas.load_descriptors()['capabilities']
+    if row['invocation'] == 'sync+job')
+AGENT_EXECUTION_GRACE = 1.0
 
 # Bounded provenance payloads: a submitted sequence can be 100k characters and
 # is never stored verbatim in the audit trail, only as a length placeholder.
@@ -50,10 +61,46 @@ def validate_submission(capability_id, params):
     return {'sequence': sequence}
 
 
+def validate_agent_submission(capability_id, params):
+    """Validate an agent job submission against its descriptor schema."""
+    from biosuite.agent.validation import validate
+
+    if not isinstance(capability_id, str) or not capability_id:
+        raise ValueError('Invalid capability')
+    try:
+        descriptor = agent_schemas.descriptor(capability_id)
+    except KeyError:
+        raise ValueError('Unknown capability') from None
+    if capability_id not in AGENT_JOB_ALLOWLIST:
+        raise ValueError('Capability not enabled for jobs')
+    if not isinstance(params, dict):
+        raise ValueError('Expected a JSON object of parameters')
+    violations = validate(params, descriptor['input_schema'])
+    if violations:
+        raise ValueError('Invalid parameters for ' + capability_id)
+    return dict(params)
+
+
+def execution_limit(capability_id):
+    """Wall-clock limit for one job, in seconds."""
+    if capability_id in ALLOWLIST:
+        return EXECUTION_SECONDS
+    try:
+        descriptor = agent_schemas.descriptor(capability_id)
+    except KeyError:
+        return EXECUTION_SECONDS
+    return float(descriptor['timeout_seconds']) + AGENT_EXECUTION_GRACE
+
+
 def execute(capability_id, params):
-    params = validate_submission(capability_id, params)
-    return {'gc_percent': gc_content(params['sequence']),
-            'sequence_length': len(params['sequence'])}
+    if capability_id in ALLOWLIST:
+        params = validate_submission(capability_id, params)
+        return {'gc_percent': gc_content(params['sequence']),
+                'sequence_length': len(params['sequence'])}
+    descriptor = agent_schemas.descriptor(capability_id)
+    outcome = invoke_capability(capability_id, params,
+                                timeout=float(descriptor['timeout_seconds']))
+    return outcome['result']
 
 
 class JobExecutor:
@@ -90,6 +137,14 @@ class JobExecutor:
 
     def submit(self, owner, capability_id, params):
         params = validate_submission(capability_id, params)
+        return self._enqueue(owner, capability_id, params)
+
+    def submit_agent(self, owner, capability_id, params):
+        """Enqueue a descriptor-approved capability (validated before enqueue)."""
+        params = validate_agent_submission(capability_id, params)
+        return self._enqueue(owner, capability_id, params)
+
+    def _enqueue(self, owner, capability_id, params):
         correlation = current_correlation()
         job_id = self.store.submit(owner, capability_id, params)
         with self._correlations_lock:
@@ -111,12 +166,15 @@ class JobExecutor:
             result = run_with_correlation(
                 request_id, job['capability_id'], execute,
                 job['capability_id'], json.loads(job['params']))
+        except AgentError as exc:
+            result = None
+            error = 'agent_error:' + exc.code
         except Exception:
             result = None
             error = 'execution_failed'
         elapsed = time.monotonic() - start
         elapsed_ms = elapsed * 1000
-        if error is None and elapsed > EXECUTION_SECONDS:
+        if error is None and elapsed > execution_limit(job['capability_id']):
             result = None
             error = 'execution_timeout'
         # The outcome is fully computed before anything is published.  The row
