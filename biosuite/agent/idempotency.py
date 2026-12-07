@@ -69,7 +69,7 @@ class IdempotencyCache:
     def _expire(self) -> None:
         cutoff = time.time() - self.ttl
         for key in [key for key, entry in self._entries.items()
-                    if entry.done.is_set() and entry.stored < cutoff]:
+                    if entry.done.is_set() and entry.stored <= cutoff]:
             del self._entries[key]
         while len(self._entries) > self.max_entries:
             finished = [key for key, entry in self._entries.items() if entry.done.is_set()]

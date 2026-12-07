@@ -4590,6 +4590,10 @@
       "description": "DataFrame with numeric count columns"
      },
      "size_factors": {
+      "type": [
+       "array",
+       "object"
+      ],
       "description": "optional size factors (computed via DESeq2 method if None)"
      },
      "method": {

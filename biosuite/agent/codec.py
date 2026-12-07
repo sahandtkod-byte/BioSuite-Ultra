@@ -19,6 +19,7 @@ import dataclasses
 import inspect
 import math
 import threading
+import types
 import typing
 import uuid
 from collections import OrderedDict
@@ -116,13 +117,24 @@ def type_name(value: Any) -> str:
     return type(value).__name__
 
 
+def _is_union(origin: Any) -> bool:
+    """True for ``Optional[X]`` and for the PEP 604 ``X | None`` spelling.
+
+    ``typing.get_type_hints`` rewrites ``X | None`` into ``typing.Optional[X]``
+    on Python 3.10 and leaves it as ``types.UnionType`` from 3.11 on, so both
+    origins have to be recognised or the derived schema would depend on the
+    interpreter that generated it.
+    """
+    return origin is typing.Union or origin is types.UnionType
+
+
 def _name(annotation: Any) -> str:
     if annotation is inspect.Parameter.empty:
         return ""
     if isinstance(annotation, str):
         return annotation.replace(" ", "")
     origin = get_origin(annotation)
-    if origin is typing.Union:
+    if _is_union(origin):
         return "Optional[%s]" % "|".join(
             _name(arg) for arg in get_args(annotation) if arg is not type(None))
     if origin is not None:
@@ -145,7 +157,7 @@ def live_kind(annotation: Any) -> Optional[str]:
 
 def _unwrap(annotation: Any) -> Any:
     origin = get_origin(annotation)
-    if origin is typing.Union:
+    if _is_union(origin):
         args = [arg for arg in get_args(annotation) if arg is not type(None)]
         if len(args) == 1:
             return args[0]
@@ -273,7 +285,7 @@ def schema_for(annotation: Any, depth: int = 0) -> Dict[str, Any]:
             if item is not inspect.Parameter.empty else {"type": "array"}
     if origin in (dict, typing.Dict) or name in ("Dict", "dict"):
         return {"type": "object"}
-    if origin is typing.Union:
+    if _is_union(origin):
         return {}
     if isinstance(annotation, type):
         for base, label in ((int, "int"), (float, "float"), (str, "str")):

@@ -80,7 +80,7 @@ One row per catalog id. `mode` is the descriptor's invocation mode (`sync`, `bot
 | 74 | `expression.cpm_normalization` | Convert raw counts to Counts Per Million (CPM) | read_only | typed in/out | sync | ready |  | - |
 | 75 | `expression.tpm_normalization` | Transcripts Per Million (TPM) normalization | read_only | permissive in/out | sync | ready |  | - |
 | 76 | `expression.deseq2_normalization` | Median-of-ratios normalization (DESeq2 size factors) | read_only | typed in/out | sync | ready |  | - |
-| 77 | `expression.variance_stabilizing_transformation` | Variance Stabilizing Transformation (VST) for count data | read_only | permissive in/out | sync | ready |  | - |
+| 77 | `expression.variance_stabilizing_transformation` | Variance Stabilizing Transformation (VST) for count data | read_only | typed in/out | sync | ready |  | - |
 | 78 | `expression.calculate_fold_change` | Calculate log2 fold-change between two groups | read_only | typed in/out | sync | ready |  | - |
 | 79 | `expression.calculate_effect_size` | Calculate effect size measures for differential expression | read_only | typed in/out | sync | ready |  | - |
 | 80 | `expression.differential_expression` | Perform differential expression analysis between two groups | read_only | typed in/out | sync | ready |  | - |
