@@ -90,6 +90,10 @@ fidelity as successful runs.
 - Application failures are JSON-RPC errors with `code: -32000` and a stable
   `data.code_id`; request-level `-32700`/`-32600`/`-32601`/`-32602` mean the
   request could not be dispatched. Codes never change meaning.
+- `TIMEOUT` is a soft bound on a synchronous call: the error is returned, but
+  the worker keeps running in the process and may still write its outputs. For
+  long analyses use `job_submit`/`job_status`/`job_result`/`job_cancel`, whose
+  cancellation is cooperative and reaches a terminal state.
 - The same capabilities are on the CLI (`biosuite tools`, `biosuite invoke`)
   and under `/agent/v1` (`tools`, `tools/{id}`, `health`, `invoke`, `jobs`).
 - Results with no JSON form (for example a live figure) are replaced by a

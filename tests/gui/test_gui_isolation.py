@@ -188,10 +188,12 @@ def test_actual_fixture_cleanup_runs_after_a_failed_test(tmp_path):
                PYTHONDONTWRITEBYTECODE="1", MPLBACKEND="Agg",
                BIOSUITE_CONFIG_DIR=str(tmp_path / "config"),
                HOME=str(tmp_path), USERPROFILE=str(tmp_path))
+    # The child session builds a real Tk window; it takes ~30 s alone and ran
+    # past 120 s once under four parallel workers.
     result = subprocess.run(
         [sys.executable, "-c", runner, str(repo / "tests/gui/conftest.py"),
          str(child_test), str(repo)], cwd=repo, env=env, capture_output=True,
-        text=True, timeout=120)
+        text=True, timeout=300)
     assert result.returncode == 1, result.stdout + result.stderr
     assert "1 failed, 1 passed" in result.stdout, result.stdout + result.stderr
     assert "intentional isolated failure" in result.stdout
