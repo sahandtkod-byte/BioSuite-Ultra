@@ -3,6 +3,7 @@
 [![CI](https://github.com/sahandtkod-byte/BioSuite-Ultra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sahandtkod-byte/BioSuite-Ultra/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/biosuite-ultra.svg)](https://pypi.org/project/biosuite-ultra/)
 [![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://github.com/sahandtkod-byte/BioSuite-Ultra)
+[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://sahandtkod-byte.github.io/BioSuite-Ultra/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
 BioSuite Ultra is a pure-Python bioinformatics platform with **one reviewed capability catalog
