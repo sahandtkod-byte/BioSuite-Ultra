@@ -424,6 +424,7 @@ def test_no_sphinx_doc_reference_is_dangling():
 
 
 def test_no_sphinx_toctree_entry_is_dangling():
+    # MyST is part of docs/requirements.txt, so .md files are sources too.
     dangling = []
     docs = REPO / "docs"
     for rst in _rst_files():
@@ -433,7 +434,9 @@ def test_no_sphinx_toctree_entry_is_dangling():
                 entry = line.strip()
                 if not entry or entry.startswith(":"):
                     continue
-                if not (rst.parent / entry).with_suffix(".rst").exists():
+                target = rst.parent / entry
+                if not any(target.with_suffix(suffix).exists()
+                           for suffix in (".rst", ".md")):
                     dangling.append(f"{rst.relative_to(docs)} -> {entry}")
     assert not dangling, f"dangling toctree entries: {dangling}"
 

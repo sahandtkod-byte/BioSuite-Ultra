@@ -13,6 +13,7 @@ a command-line interface, a desktop GUI or a REST API.
 
    getting_started
    mcp_quickstart
+   for_agents
    tutorials/index
    api/index
 

@@ -23,10 +23,14 @@ extensions = [
     'sphinx.ext.intersphinx',
     'sphinx.ext.mathjax',
     'sphinx.ext.githubpages',
+    'myst_parser',
 ]
 
 templates_path = ['_templates']
-exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store']
+# Markdown sources are enabled for docs/for_agents.md only; the deployment,
+# internal and paper trees are repository documents, not site pages.
+exclude_patterns = ['_build', 'Thumbs.db', '.DS_Store',
+                    'deployment/**', 'internal/**', 'paper/**']
 
 # -- Options for HTML output -------------------------------------------------
 

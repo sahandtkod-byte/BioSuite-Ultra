@@ -112,7 +112,7 @@ biosuite-gui = "biosuite.cli.menu:main_cli_gui"
 
 [project.urls]
 Homepage = "https://github.com/sahandtkod-byte/BioSuite-Ultra"
-Documentation = "https://biosuite.readthedocs.io"
+Documentation = "https://sahandtkod-byte.github.io/BioSuite-Ultra/"
 Repository = "https://github.com/sahandtkod-byte/BioSuite-Ultra"
 Issues = "https://github.com/sahandtkod-byte/BioSuite-Ultra/issues"
 
