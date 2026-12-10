@@ -530,7 +530,7 @@ If you use BioSuite Ultra in your research, please cite it using the metadata in
   title   = {BioSuite Ultra: Comprehensive Open-Source Bioinformatics Platform},
   year    = {2026},
   version = {7.1.0},
-  doi     = {10.5281/zenodo.21256296},
+  doi     = {10.5281/zenodo.24949509},
   url     = {https://github.com/sahandtkod-byte/BioSuite-Ultra}
 }
 ```

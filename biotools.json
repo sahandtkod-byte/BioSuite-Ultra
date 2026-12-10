@@ -1,6 +1,6 @@
 {
     "name": "BioSuite Ultra",
-    "description": "Integrated pure-Python bioinformatics platform with 47 analysis modules, 105 public plotting functions, molecular cloning with 169 restriction enzymes, and reproducible workflows, usable as a Python library, CLI, desktop GUI and REST API.",
+    "description": "Integrated pure-Python bioinformatics platform with 47 analysis modules, 105 public plotting functions, molecular cloning with 169 restriction enzymes, and reproducible workflows, usable as a Python library, CLI, desktop GUI, REST API and MCP agent gateway.",
     "homepage": "https://github.com/sahandtkod-byte/BioSuite-Ultra",
     "repository": "https://github.com/sahandtkod-byte/BioSuite-Ultra",
     "license": "MIT",
@@ -89,7 +89,8 @@
         "Parallel processing",
         "Desktop GUI",
         "REST API",
-        "CLI with 99 menu options"
+        "CLI with 117 menu options and 22 direct subcommands",
+        "MCP agent gateway (12 tools)"
     ],
     "isAbout": [
         {
@@ -123,13 +124,13 @@
             "url": "https://matplotlib.org"
         }
     ],
-    "version": "6.0.1",
+    "version": "7.1.0",
     "dateCreated": "2026-01-01",
-    "dateModified": "2026-11-14",
+    "dateModified": "2026-12-10",
     "isSourceCode": true,
     "codeRepository": "https://github.com/sahandtkod-byte/BioSuite-Ultra",
     "downloadUrl": "https://pypi.org/project/biosuite-ultra/",
-    "documentation": "https://biosuite.readthedocs.io",
+    "documentation": "https://sahandtkod-byte.github.io/BioSuite-Ultra/",
     "identifier": "biosuite-ultra",
     "alternateName": [
         "BioSuite",

@@ -1,6 +1,6 @@
 # Changelog
 
-## [7.1.0] - 2026-12-05
+## [7.1.0] - 2026-12-07
 
 External Agent Gateway. Existing scientific results, the 45 `/api/v1`
 operations, the 117-option menu, the 22 direct subcommands and the 11 GUI tabs
