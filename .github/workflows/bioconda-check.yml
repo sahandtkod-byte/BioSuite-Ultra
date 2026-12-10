@@ -1,0 +1,138 @@
+name: Bioconda recipe check
+
+on:
+  push:
+    branches:
+      - 'ci/bioconda-check'
+  workflow_dispatch:
+
+concurrency:
+  group: bioconda-check-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CONDA_SOLVER: libmamba
+  CONDA_CHANNEL_PRIORITY: strict
+
+jobs:
+  build-and-install:
+    name: Build recipe and install from local channel
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out the recipe branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up micromamba
+        uses: mamba-org/setup-micromamba@f457c30a868e4760d3a6fcea5f25dc655b8edf39  # v3.2.1
+        with:
+          micromamba-version: '2.10.0-0'
+          environment-name: bioconda-build
+          create-args: >-
+            python=3.11
+            conda-build
+            conda-index
+          condarc: |
+            channels:
+              - conda-forge
+            channel_priority: strict
+          init-shell: none
+          generate-run-shell: true
+          cache-environment: true
+          cache-downloads: true
+          post-cleanup: all
+
+      - name: Build the recipe with its declared tests
+        shell: micromamba-shell {0}
+        run: |
+          set -eo pipefail
+          mkdir -p "$RUNNER_TEMP/conda-bld"
+          conda build packaging/bioconda \
+            --channel conda-forge \
+            --override-channels \
+            --python 3.11 \
+            --output-folder "$RUNNER_TEMP/conda-bld" \
+            2>&1 | tee "$RUNNER_TEMP/conda-build.log"
+
+      - name: Index the local channel and locate the package
+        shell: micromamba-shell {0}
+        run: |
+          set -eo pipefail
+          conda index "$RUNNER_TEMP/conda-bld" 2>&1 | tee -a "$RUNNER_TEMP/conda-build.log"
+          built_pkg=$(find "$RUNNER_TEMP/conda-bld" -type f \
+            \( -name 'biosuite-ultra-7.1.0-*.conda' -o -name 'biosuite-ultra-7.1.0-*.tar.bz2' \) \
+            -print -quit)
+          test -n "$built_pkg"
+          echo "$built_pkg" > "$RUNNER_TEMP/built-package.txt"
+          echo "Built: $built_pkg" | tee -a "$RUNNER_TEMP/conda-build.log"
+
+      - name: Install the built package from the local channel and smoke test it
+        shell: micromamba-shell {0}
+        run: |
+          set -eo pipefail
+          PREFIX="$RUNNER_TEMP/smoke-env"
+          conda create --yes --prefix "$PREFIX" \
+            --override-channels \
+            --channel "file://$RUNNER_TEMP/conda-bld" \
+            --channel conda-forge \
+            "python=3.11" "biosuite-ultra=7.1.0" \
+            2>&1 | tee "$RUNNER_TEMP/smoke.log"
+
+          version=$("$PREFIX/bin/biosuite" --version)
+          test "$version" = "BioSuite Ultra 7.1.0"
+          echo "biosuite --version: $version" | tee -a "$RUNNER_TEMP/smoke.log"
+
+          "$PREFIX/bin/biosuite" --help > /dev/null
+
+          gc=$("$PREFIX/bin/biosuite" gc ATCGATCG)
+          test "$gc" = "50.0"
+          echo "biosuite gc ATCGATCG: $gc" | tee -a "$RUNNER_TEMP/smoke.log"
+
+          "$PREFIX/bin/python" - <<'PY' | tee -a "$RUNNER_TEMP/smoke.log"
+          import biosuite
+          assert biosuite.__version__ == "7.1.0", biosuite.__version__
+          print(f"import biosuite: {biosuite.__version__}")
+          PY
+
+          conda list --prefix "$PREFIX" biosuite-ultra | tee -a "$RUNNER_TEMP/smoke.log"
+          conda list --prefix "$PREFIX" --explicit \
+            | grep 'conda-bld/noarch/biosuite-ultra' \
+            | tee -a "$RUNNER_TEMP/smoke.log"
+
+      - name: Write a run summary
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Bioconda recipe check"
+            if [ -f "$RUNNER_TEMP/built-package.txt" ]; then
+              echo "- Built: \`$(basename "$(cat "$RUNNER_TEMP/built-package.txt")")\`"
+            else
+              echo "- Built package: not produced"
+            fi
+            if [ -x "$RUNNER_TEMP/smoke-env/bin/biosuite" ]; then
+              echo "- CLI: \`$("$RUNNER_TEMP/smoke-env/bin/biosuite" --version)\`"
+              echo "- GC smoke: \`$("$RUNNER_TEMP/smoke-env/bin/biosuite" gc ATCGATCG)\`"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload build and smoke evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: bioconda-check-evidence
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/conda-build.log
+            ${{ runner.temp }}/smoke.log
+            ${{ runner.temp }}/built-package.txt
+            ${{ runner.temp }}/conda-bld/noarch/*.conda
+            ${{ runner.temp }}/conda-bld/noarch/*.tar.bz2
+            ${{ runner.temp }}/conda-bld/linux-64/*.conda
+            ${{ runner.temp }}/conda-bld/linux-64/*.tar.bz2
