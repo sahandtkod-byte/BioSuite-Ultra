@@ -6,7 +6,7 @@ authors:
   - family-names: Touri
     given-names: Sahand
 repository-code: "https://github.com/sahandtkod-byte/BioSuite-Ultra"
-doi: "10.5281/zenodo.21256296"
+doi: "10.5281/zenodo.24949509"
 url: "https://github.com/sahandtkod-byte/BioSuite-Ultra"
 abstract: >-
   BioSuite Ultra is an integrated open-source bioinformatics platform written
@@ -37,7 +37,7 @@ keywords:
   - scientific-computing
 license: MIT
 version: 7.1.0
-date-released: "2026-12-04"
+date-released: "2026-12-07"
 preferred-citation:
   type: software
   title: "BioSuite Ultra: Comprehensive Open-Source Bioinformatics Platform"
@@ -46,5 +46,5 @@ preferred-citation:
       given-names: Sahand
   year: 2026
   version: 7.1.0
-  doi: "10.5281/zenodo.21256296"
+  doi: "10.5281/zenodo.24949509"
   url: "https://github.com/sahandtkod-byte/BioSuite-Ultra"
