@@ -131,7 +131,7 @@
     "codeRepository": "https://github.com/sahandtkod-byte/BioSuite-Ultra",
     "downloadUrl": "https://pypi.org/project/biosuite-ultra/",
     "documentation": "https://sahandtkod-byte.github.io/BioSuite-Ultra/",
-    "identifier": "biosuite-ultra",
+    "identifier": "biosuite_ultra",
     "alternateName": [
         "BioSuite",
         "BioSuite Ultra"
