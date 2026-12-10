@@ -539,6 +539,7 @@ If you use BioSuite Ultra in your research, please cite it using the metadata in
 
 - **Repository**: https://github.com/sahandtkod-byte/BioSuite-Ultra
 - **PyPI**: https://pypi.org/project/biosuite-ultra/
+- **bio.tools**: https://bio.tools/biosuite_ultra
 - **Issues**: https://github.com/sahandtkod-byte/BioSuite-Ultra/issues
 - **API guide**: [API_GUIDE.md](API_GUIDE.md)
 - **Deployment**: [DEPLOY.md](docs/deployment/DEPLOY.md)
