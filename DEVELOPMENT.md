@@ -78,7 +78,7 @@ The API tests need `fastapi` + `httpx`; they read the key from `BIOSUITE_API_KEY
   notebooks (`.github/workflows/ci.yml`). The two `security` job file lists collect
   **259 tests** (83 + 176) with 0 failures on Linux.
 - Published on PyPI as `biosuite-ultra`
-- Zenodo DOI: 10.5281/zenodo.21256296
+- Zenodo DOI: 10.5281/zenodo.24949509
 
 ## Rules
 - Never break existing tests

@@ -111,8 +111,9 @@ existing result are unchanged.
 - 8 routes under `/agent/v1/*`; the 45 `/api/v1` operations are unchanged
 - `biosuite tools`, `biosuite invoke` and `biosuite mcp` on the CLI
 
-### What's New in 7.0.0 to pairwise alignment, ChIP-seq peak calling and coverage,
-  docking, multiple sequence alignment and differential expression
+### What's New in 7.0.0
+- Pairwise alignment, ChIP-seq peak calling and coverage, docking, multiple sequence
+  alignment and differential expression
 - Security hardening: no default credentials, confined file access, restricted CORS,
   authenticated documentation endpoints
 - 169 restriction enzymes for molecular cloning
