@@ -205,12 +205,21 @@ python run.py --gui    # from a source checkout
 
 A CustomTkinter application organised into 11 tabs (sequence analysis, transcriptomics,
 genomics, visualisation, cloning, metabolomics, survival, databases, workflow, advanced, help),
-with a plot catalogue of 40 chart types and three colour themes.
+with a plot catalogue of 40 chart types and four colour themes: **Dark** (default) and **Light**,
+plus the optional **Green Cyber** and **Purple Cyber** themes.
 
 Launching `biosuite` or `python run.py` without arguments is GUI-first on an interactive
 terminal; if Tk or a display is unavailable it falls back to a plain, no-colour menu.
 `biosuite --cli` (or `python run.py --cli`) forces that menu, and
 `BIOSUITE_FORCE_COLOR=1` opts Windows back into ANSI colours.
+
+**See it in action**
+
+| Dark theme (default) | Light theme |
+|---|---|
+| ![Plots Gallery in the dark theme](docs/images/gui-plots-dark.png) | ![Plots Gallery in the light theme](docs/images/gui-plots-light.png) |
+
+![Sequence Analysis tab with input and results cards](docs/images/gui-sequence-dark.png)
 
 ### REST API
 

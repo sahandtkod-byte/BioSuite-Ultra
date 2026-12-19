@@ -47,6 +47,11 @@ Launch the modern graphical interface:
 
    python run.py --gui
 
+The GUI ships four themes: **Dark** (default) and **Light**, plus the optional
+**Green Cyber** and **Purple Cyber** palettes. Switch between them from the
+THEME section at the bottom of the sidebar, or from the command line with
+``biosuite theme <name>``.
+
 REST API
 ~~~~~~~~
 

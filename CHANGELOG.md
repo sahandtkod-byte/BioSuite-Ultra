@@ -1,5 +1,46 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- **GUI themes reworked.** Four palettes ship: `dark` (new default: neutral
+  surfaces with a teal accent) and `light` (reworked: light sidebar, neutral
+  borders, teal accent), with `dark-green` and `dark-purple` kept as the
+  optional Green Cyber and Purple Cyber themes. `light-blue` is retired; a
+  stored config that still names it falls back to the default theme. Every text
+  token and its paired foreground token meet WCAG AA (4.5:1) on its surface,
+  enforced by `tests/gui/test_gui_themes.py`.
+- **Button hierarchy and dialogs.** `_action_button` supports primary,
+  secondary, ghost, danger and success variants; each card has one filled
+  primary action and peer actions are outlined. New palette tokens
+  `on_accent`, `on_danger`, `danger_dim`, `success_dim`, `warning`, `info` and
+  `border_focus`; dialogs use them instead of hard-coded colours.
+- **Sidebar, status bar and typography.** Sidebar labels are plain text (the
+  window title follows), section labels are 10pt, the font scale is
+  11/12/14/18/24, inputs get a neutral border with an accent focus ring, and
+  the status bar shows the active theme at the right edge.
+- **README.** GUI screenshots added under "See it in action".
+
+### Fixed
+
+- **Sidebar search left a 200px gap.** The empty results frame was always
+  packed and kept CTkFrame's default height; it is now packed only while a
+  query has matches.
+- **Status bar theme label was clipped.** The theme label is packed before the
+  expanding status text and the strip is packed before the content frame, so
+  both labels keep their full width.
+- **Sequence tab clipped its Copy button.** The four analysis buttons use an
+  equal-width grid and Copy sits on its own row.
+- **Plotting test config leak.** Three plotting test fixtures popped
+  `config['quiet']` in teardown even when the key was absent, removing the
+  default for later tests in the same worker; `export_all_to_folder` now
+  restores the exact prior state and a regression test covers it.
+- **Sandbox symlink test on Windows.** Skips when the host cannot create
+  symlinks (WinError 1314) instead of failing.
+- **Theme switch test flakiness.** The test locates its zero-delay rebuild
+  callback in the queue rather than assuming it is first.
+
 ## [7.1.0] - 2026-12-07
 
 External Agent Gateway. Existing scientific results, the 45 `/api/v1`
