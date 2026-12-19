@@ -67,6 +67,25 @@ def test_export_all_to_folder_writes_every_plot_and_restores_state(tmp_path, mon
     assert os.getcwd() == str(tmp_path)
 
 
+def test_export_all_to_folder_does_not_invent_a_quiet_key(tmp_path, monkeypatch):
+    """A config without ``quiet`` must come back without ``quiet``.
+
+    The restore used to write ``False`` unconditionally, adding a key the caller
+    never had; an empty demo list keeps this check to the bookkeeping alone.
+    """
+    from biosuite.core.utils import config
+
+    folder = tmp_path / "exports"
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.delitem(config, "quiet", raising=False)
+    monkeypatch.setattr(bp, "_batch_plot_functions", lambda: [])
+
+    bp.export_all_to_folder(str(folder))
+
+    assert "quiet" not in config
+    assert os.getcwd() == str(tmp_path)
+
+
 def test_batch_export_to_pdf_writes_a_page_per_demo(tmp_path):
     figures_before = set(plt.get_fignums())
     report = tmp_path / "report.pdf"

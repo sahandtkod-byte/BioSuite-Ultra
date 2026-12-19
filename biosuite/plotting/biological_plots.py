@@ -1209,7 +1209,10 @@ def export_all_to_folder(folder_name="biosuite_export"):
     if not os.path.exists(folder_name):
         os.makedirs(folder_name)
     original_format = config['save_format']
-    original_quiet = config.get('quiet', False)
+    # Distinguish "quiet was absent" from "quiet was False" so the restore at the
+    # end puts the config back exactly as it found it instead of adding a key.
+    _missing = object()
+    original_quiet = config.get('quiet', _missing)
     config['save_format'] = 'png'
     config['quiet'] = True
 
@@ -1263,7 +1266,10 @@ def export_all_to_folder(folder_name="biosuite_export"):
         for _mod, _fn in _orig_map.items():
             _mod.ask_save_plot = _fn
         config['save_format'] = original_format
-        config['quiet'] = original_quiet
+        if original_quiet is _missing:
+            config.pop('quiet', None)
+        else:
+            config['quiet'] = original_quiet
         os.chdir(original_cwd)
 
 def generate_markdown_story(plot_names, output_path="story.md"):

@@ -24,13 +24,14 @@ from biosuite.plotting import biological_plots as bp
 
 
 @pytest.fixture(autouse=True)
-def _clean_state():
+def _clean_state(monkeypatch):
     saved = dict(session)
-    config['quiet'] = True
+    # monkeypatch restores the key to its previous value (or removes it again
+    # when it was absent) instead of popping a key other suites rely on.
+    monkeypatch.setitem(config, 'quiet', True)
     yield
     session.clear()
     session.update(saved)
-    config.pop('quiet', None)
     plt.close('all')
 
 
