@@ -5,7 +5,7 @@ BioSuite Ultra is a pure-Python bioinformatics platform. All numbers below were
 measured from the tree — keep them accurate if you change the code.
 
 - **47 analysis modules** in `biosuite/core/` (+ `biosuite/core/workflow/`)
-- **12 plotting modules** exposing **167 functions** (105 public); the GUI plot catalogue lists **40 plot types** in 9 categories
+- **12 plotting modules** exposing **172 functions** (106 public); the GUI plot catalogue lists **40 plot types** in 9 categories
 - **11 GUI tabs**, **117 CLI menu options**, **22 direct subcommands**, **45 REST API endpoints** (under `/api/v1/*`), **12 MCP tools** and **8 agent routes** (under `/agent/v1/*`)
 - **169 restriction enzymes** (`RESTRICTION_ENZYMES` in `biosuite/core/utils.py`)
 - **50,379 lines** of Python across 123 modules in `biosuite/`

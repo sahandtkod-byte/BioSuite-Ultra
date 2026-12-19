@@ -132,7 +132,7 @@ def test_documented_api_endpoint_count_is_correct():
 
 def test_documented_plotting_function_count_is_correct():
     public, total = _plotting_function_counts()
-    assert public == 105, f"public plotting functions changed to {public}"
+    assert public == 106, f"public plotting functions changed to {public}"
     # 126 before the line-by-line pass on biosuite/plotting, which grew private
     # guards in plot_api.py (input validation, colourscale translation, PNG
     # naming), shared helpers in biological_plots.py (the Venn region check),
@@ -148,8 +148,10 @@ def test_documented_plotting_function_count_is_correct():
     # the finite-curve guard and the overflow-safe logistic in math_plots.py).
     # Cluster 30 also moved biological_plots' demo guard
     # into `_demo_guard.py`, which is a private module and is not counted here.
-    # The public count is the one the README advertises, and it is unchanged.
-    assert total == 167, f"total plotting functions changed to {total}"
+    # save_figure() and its four private helpers in plot_api.py add one public
+    # function and four private ones for the v7.2 export path.  The public count
+    # is the one the README advertises.
+    assert total == 172, f"total plotting functions changed to {total}"
     text = _read("DEVELOPMENT.md")
     assert f"**{total} functions** ({public} public)" in text, \
         f"DEVELOPMENT.md does not quote the measured {total}/{public} plotting counts"

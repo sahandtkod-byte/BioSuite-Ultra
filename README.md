@@ -11,7 +11,7 @@ for humans and AI agents**. The same functions power a Python library, CLI, desk
 API and an MCP agent gateway — so an analysis you explore by hand becomes a script, a service
 or an agent tool call without a rewrite.
 
-It ships 47 analysis modules, a 105-function plotting library, molecular cloning with 169
+It ships 47 analysis modules, a 106-function plotting library, molecular cloning with 169
 restriction enzymes, and reproducible workflows. The base install runs offline; external
 engines and network access are opt-in.
 
@@ -72,7 +72,7 @@ see [Scientific scope and limitations](#scientific-scope-and-limitations).
 | Metabolism | Metabolic modelling, metabolomics, pathway visualisation |
 | Machine learning | Feature construction and model training helpers for biological data (`bio_ml`) |
 | Molecular cloning | Restriction digestion with 169 enzymes, PCR simulation, plasmid maps, virtual gel electrophoresis |
-| Visualisation | 12 plotting modules, 105 public plotting functions, 40 plot types in the GUI catalogue; matplotlib and Plotly back ends |
+| Visualisation | 12 plotting modules, 106 public plotting functions, 40 plot types in the GUI catalogue; matplotlib and Plotly back ends |
 | Workflows | Declarative pipelines, batch processing across samples, report generation |
 | Provenance | Parameter/input capture and audit records for reproducible runs |
 | Databases | NCBI/Ensembl-style lookups and a local GO browser |
@@ -362,7 +362,7 @@ biosuite/
 │   ├── sequence, alignment, msa, phylogeny, blast, crispr, cloning, ...
 │   ├── provenance.py        run-level audit records
 │   └── workflow/            pipeline.py, batch.py, report.py
-├── plotting/    12 modules, 105 public plotting functions (matplotlib + Plotly)
+├── plotting/    12 modules, 106 public plotting functions (matplotlib + Plotly)
 ├── cli/         menu.py — interactive menu and subcommand dispatch
 ├── gui/         CustomTkinter application: main_window.py, themes.py, tabs/ (11)
 ├── api/         FastAPI app, auth.py, security.py, server.py

@@ -3,7 +3,7 @@ BioSuite Ultra Documentation
 
 An integrated, pure-Python bioinformatics platform.
 
-BioSuite Ultra provides 47 analysis modules, 105 public plotting functions, molecular cloning
+BioSuite Ultra provides 47 analysis modules, 106 public plotting functions, molecular cloning
 with a 169-enzyme restriction table, and reproducible workflows — usable as a Python library,
 a command-line interface, a desktop GUI or a REST API.
 
@@ -22,7 +22,7 @@ Features
 
 - **47 analysis modules**: sequence analysis, alignment, phylogenetics, transcriptomics,
   genomics/NGS, single-cell, population genetics, proteomics, structure and metabolism
-- **105 public plotting functions** across 12 modules; the GUI catalogue lists 40 plot types
+- **106 public plotting functions** across 12 modules; the GUI catalogue lists 40 plot types
 - **Parallel processing**: thread- and process-based execution helpers
 - **169 restriction enzymes** with recognition sites and cut positions for molecular cloning
 - **Desktop GUI**: CustomTkinter application with 11 tabs and four themes
