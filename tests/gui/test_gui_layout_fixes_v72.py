@@ -49,6 +49,10 @@ def test_the_theme_label_is_packed_before_the_expanding_status_text(gui_app):
     app = gui_app
     slaves = app.status_container.pack_slaves()
     assert slaves.index(app.status_right) < slaves.index(app.status_bar)
+    # The strip itself must be packed before the expanding content frame, or it
+    # only gets its 200px default width and the labels collide at the left.
+    main_slaves = app.pack_slaves()
+    assert main_slaves.index(app.status_container) < main_slaves.index(app.content)
 
 
 def test_all_sequence_result_buttons_fit_on_two_rows(gui_app):

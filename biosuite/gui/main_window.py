@@ -756,6 +756,25 @@ class BioSuiteApp(
 
     def _build_content(self):
         T = self.T
+        # The status strip is packed before the expanding content frame. Packed
+        # after it, the strip only received its 200px default width and the theme
+        # label collided with the status text instead of sitting at the right edge.
+        self.status_container = ctk.CTkFrame(self, fg_color=T['card'], height=30,
+                                             corner_radius=0)
+        self.status_container.pack(side='bottom', fill='x')
+        self.status_container.pack_propagate(False)
+        self.status_bar = ctk.CTkLabel(self.status_container, text="  Ready", anchor='w',
+                                       font=FONT_SMALL, fg_color='transparent',
+                                       text_color=T['text_dim'], height=30)
+        self.status_right = ctk.CTkLabel(
+            self.status_container,
+            text=f"theme: {T.get('name', self.current_theme_key)}  ",
+            anchor='e', font=FONT_SMALL, fg_color='transparent',
+            text_color=T['text_muted'], height=30)
+        # Right-hand label first: with the expanding status text packed first this
+        # label was squeezed down to a couple of characters.
+        self.status_right.pack(side='right', padx=(0, 8))
+        self.status_bar.pack(side='left', fill='x', expand=True)
         self.content = ctk.CTkFrame(self, fg_color=T['bg'], corner_radius=0)
         self.content.pack(side='right', fill='both', expand=True)
         self.frames = {}
@@ -797,22 +816,6 @@ class BioSuiteApp(
         self._build_cloning_frame()
         self._build_survival_frame()
         self._build_metabolomics_frame()
-        self.status_container = ctk.CTkFrame(self, fg_color=T['card'], height=30,
-                                             corner_radius=0)
-        self.status_container.pack(side='bottom', fill='x')
-        self.status_container.pack_propagate(False)
-        self.status_bar = ctk.CTkLabel(self.status_container, text="  Ready", anchor='w',
-                                       font=FONT_SMALL, fg_color='transparent',
-                                       text_color=T['text_dim'], height=30)
-        self.status_right = ctk.CTkLabel(
-            self.status_container,
-            text=f"theme: {T.get('name', self.current_theme_key)}  ",
-            anchor='e', font=FONT_SMALL, fg_color='transparent',
-            text_color=T['text_muted'], height=30)
-        # Pack the right-hand label first: with the status text packed first and
-        # expand=True, this label was squeezed down to a couple of characters.
-        self.status_right.pack(side='right', padx=(0, 8))
-        self.status_bar.pack(side='left', fill='x', expand=True)
         self._set_status(f"BioSuite Ultra v{__version__} loaded successfully")
 
     def _set_status(self, text, elapsed=None):
