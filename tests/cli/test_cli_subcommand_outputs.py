@@ -254,7 +254,7 @@ def test_the_interactive_theme_option_shares_the_command_line_rules(workspace, m
 
     menu._handle_menu_choice("99")
 
-    assert menu.config["theme"] == "dark-purple"
+    assert menu.config["theme"] == "light"
 
     monkeypatch.setattr(builtins, "input", lambda prompt="": "7")
     status, out = run_command("theme", "7")

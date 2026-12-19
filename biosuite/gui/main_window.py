@@ -74,9 +74,9 @@ class BioSuiteApp(
     def __init__(self):
         super().__init__()
 
-        saved_theme = config.get('theme', 'dark-green')
+        saved_theme = config.get('theme', 'dark')
         if saved_theme not in THEMES:
-            saved_theme = 'dark-green'
+            saved_theme = 'dark'
         self.current_theme_key = saved_theme
         self.T = THEMES[self.current_theme_key]
 
@@ -695,7 +695,7 @@ class BioSuiteApp(
                       text_color=T['text_muted']).pack(anchor='w', padx=10, pady=(0, 4))
 
         self.theme_buttons = {}
-        for tkey, tlabel in [('dark-green', 'Green Cyber'), ('dark-purple', 'Purple Cyber'), ('light-blue', 'Light Blue')]:
+        for tkey, tlabel in [('dark', 'Dark'), ('light', 'Light'), ('dark-green', 'Green Cyber'), ('dark-purple', 'Purple Cyber')]:
             is_active = tkey == self.current_theme_key
             btn = ctk.CTkButton(self.sidebar_scroll, text=f"  {tlabel}", anchor='w',
                                 font=(FONT_FAMILY, 11), height=28, corner_radius=6,

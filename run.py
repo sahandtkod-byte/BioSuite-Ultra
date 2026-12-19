@@ -141,9 +141,9 @@ def main():
         return
 
     if args.config:
-        print("Themes: dark-green, dark-purple, light-blue")
+        print("Themes: dark, light, dark-green, dark-purple")
         new_theme = input(f"Theme [{config['theme']}]: ").strip()
-        if new_theme in ['dark-green', 'dark-purple', 'light-blue']:
+        if new_theme in ['dark', 'light', 'dark-green', 'dark-purple']:
             config['theme'] = new_theme
         new_dpi = input(f"DPI [{config['default_dpi']}]: ").strip()
         if new_dpi.isdigit():

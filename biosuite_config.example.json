@@ -7,7 +7,7 @@
     "Override with the BIOSUITE_CONFIG_DIR environment variable.",
     "API server secrets are NOT read from this file - see .env.example."
   ],
-  "theme": "dark-green",
+  "theme": "dark",
   "default_dpi": 180,
   "save_format": "png",
   "interactive": false,

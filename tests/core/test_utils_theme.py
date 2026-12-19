@@ -31,7 +31,7 @@ def _names():
 def test_the_theme_names_are_the_ones_the_cli_and_gui_offer():
     dark, light, known = _names()
     assert dark == ('dark', 'dark-green', 'dark-purple')
-    assert light == ('light', 'light-blue')
+    assert light == ('light',)
     assert known == frozenset(dark + light)
 
 
@@ -43,7 +43,7 @@ def test_a_dark_theme_paints_the_dark_palette(choice):
     assert plt.rcParams['text.color'] == '#00ff99'
 
 
-@pytest.mark.parametrize("choice", ['light', 'light-blue'])
+@pytest.mark.parametrize("choice", ['light'])
 def test_a_light_theme_paints_the_teal_palette(choice):
     from biosuite.core import utils
     utils.set_theme(choice)
@@ -64,4 +64,4 @@ def test_an_unknown_theme_changes_nothing_and_says_why(choice, caplog):
     records = [r for r in caplog.records if r.name == 'biosuite.core.utils']
     assert len(records) == 1
     assert records[0].getMessage().startswith(f"Unknown theme {choice!r};")
-    assert "dark, dark-green, dark-purple, light, light-blue" in records[0].getMessage()
+    assert "dark, dark-green, dark-purple, light" in records[0].getMessage()

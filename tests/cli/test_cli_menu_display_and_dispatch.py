@@ -120,9 +120,9 @@ def test_the_theme_flag_changes_the_theme(monkeypatch):
     monkeypatch.setattr(menu, "set_theme", lambda name: seen.append(name))
     monkeypatch.setitem(menu.config, "theme", "dark-green")
 
-    assert menu.main_cli(["--theme", "light-blue"]) == 0
-    assert seen == ["light-blue"]
-    assert menu.config["theme"] == "light-blue"
+    assert menu.main_cli(["--theme", "light"]) == 0
+    assert seen == ["light"]
+    assert menu.config["theme"] == "light"
 
 
 def test_a_command_runs_without_entering_the_menu(monkeypatch):

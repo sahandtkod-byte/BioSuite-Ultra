@@ -225,7 +225,7 @@ def test_the_fallback_config_is_a_copy(iso):
     loaded = ut.load_config()
     assert loaded is not ut.DEFAULT_CONFIG
     loaded["theme"] = "mutated-by-a-caller"
-    assert ut.DEFAULT_CONFIG["theme"] == "dark-green"
+    assert ut.DEFAULT_CONFIG["theme"] == "dark"
 
 
 # ── save_config ─────────────────────────────────────────────────────────────
