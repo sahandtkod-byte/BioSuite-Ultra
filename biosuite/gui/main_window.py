@@ -585,8 +585,8 @@ class BioSuiteApp(
 
         ctk.CTkFrame(self.sidebar_scroll, height=1, fg_color=T['border']).pack(fill='x', padx=10, pady=(8, 6))
 
-        self.sidebar_search = ctk.CTkEntry(self.sidebar_scroll,
-                                           placeholder_text="Find a module…")
+        self.sidebar_search = self._input_entry(self.sidebar_scroll, "Find a module…",
+                                                height=34)
         self.sidebar_search.pack(fill='x', padx=10, pady=(0, 2))
         self.sidebar_search.bind('<KeyRelease>', self._on_module_search)
         self.sidebar_search.bind('<Return>', self._open_best_match)
@@ -1026,13 +1026,41 @@ class BioSuiteApp(
                       text_color=self.T['text']).pack(anchor='w', padx=4, pady=(4, 8))
 
     def _action_button(self, parent, text, command, color_key='accent', tip=None):
+        """Build a themed button.
+
+        ``color_key`` picks the visual weight so a card has one clear action:
+
+        * ``'accent'`` (default) - filled primary button (one per card)
+        * ``'secondary'`` - neutral outlined button for peer actions
+        * ``'ghost'`` - text-only button for low-stakes helpers
+        * ``'danger'`` - destructive action (Clear, Delete)
+        * ``'success'`` - positive confirmation (Save)
+        * any other theme colour name (``'info'``, ``'warning'`` ...) is used as
+          a solid fill with the theme's on-accent ink.
+        """
         T = self.T
-        color = T.get(color_key, T['accent'])
-        hover = T.get(f'{color_key}_dim', color)
-        btn = ctk.CTkButton(parent, text=text, height=36, corner_radius=8,
-                             font=FONT_BUTTON, fg_color=color, hover_color=hover,
-                             text_color='#000000' if color_key == 'accent' else '#ffffff',
-                             command=command)
+        style = {'height': 36, 'corner_radius': 8, 'font': FONT_BUTTON, 'command': command}
+        if color_key in ('accent', 'primary', None):
+            style.update(fg_color=T['accent'], hover_color=T['accent_dim'],
+                         text_color=T['on_accent'])
+        elif color_key == 'secondary':
+            style.update(fg_color=T['card'], hover_color=T['card_hover'],
+                         border_width=1, border_color=T['border_light'],
+                         text_color=T['text'])
+        elif color_key == 'ghost':
+            style.update(fg_color='transparent', hover_color=T['card_hover'],
+                         border_width=0, text_color=T['text_dim'])
+        elif color_key == 'danger':
+            style.update(fg_color=T['danger'], hover_color=T['danger_dim'],
+                         text_color=T['on_danger'])
+        elif color_key == 'success':
+            style.update(fg_color=T['success'], hover_color=T['success_dim'],
+                         text_color=T['on_accent'])
+        else:
+            color = T.get(color_key, T['accent'])
+            hover = T.get(f'{color_key}_dim', color)
+            style.update(fg_color=color, hover_color=hover, text_color=T['on_accent'])
+        btn = ctk.CTkButton(parent, text=text, **style)
         if tip:
             attach_tooltip(btn, tip, T)
         return btn
@@ -1040,10 +1068,14 @@ class BioSuiteApp(
     def _input_entry(self, parent, placeholder, **kwargs):
         T = self.T
         d = {'height': 36, 'font': (FONT_FAMILY, 12), 'corner_radius': 8, 'fg_color': T['input_bg'],
-                 'border_color': T['border'], 'text_color': T['text'],
+                 'border_width': 1, 'border_color': T['border'], 'text_color': T['text'],
                  'placeholder_text': placeholder, 'placeholder_text_color': T['text_muted']}
         d.update(kwargs)
-        return ctk.CTkEntry(parent, **d)
+        entry = ctk.CTkEntry(parent, **d)
+        # Neutral border at rest, accent ring only while the field has focus.
+        entry.bind('<FocusIn>', lambda e, w=entry: w.configure(border_color=T['border_focus']), add='+')
+        entry.bind('<FocusOut>', lambda e, w=entry: w.configure(border_color=T['border']), add='+')
+        return entry
 
     def _text_box(self, parent, height=200, **kwargs):
         T = self.T

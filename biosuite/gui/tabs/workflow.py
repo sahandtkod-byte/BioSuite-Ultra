@@ -134,8 +134,8 @@ class WorkflowTabMixin:
         btn_row = ctk.CTkFrame(left, fg_color='transparent')
         btn_row.pack(fill='x', padx=14, pady=(0, 10))
         self._action_button(btn_row, "Search", self._go_search).pack(side='left', padx=(0, 6))
-        self._action_button(btn_row, "Browse BP", lambda: self._go_browse('BP')).pack(side='left', padx=(0, 6))
-        self._action_button(btn_row, "Browse MF", lambda: self._go_browse('MF')).pack(side='left')
+        self._action_button(btn_row, "Browse BP", lambda: self._go_browse('BP'), 'secondary').pack(side='left', padx=(0, 6))
+        self._action_button(btn_row, "Browse MF", lambda: self._go_browse('MF'), 'secondary').pack(side='left')
         self._label(left, 'Results:', 'sub').pack(padx=14, anchor='w')
         self.go_results = self._text_box(left, height=200)
         self.go_results.pack(fill='both', expand=True, padx=10, pady=(0, 6))
@@ -202,7 +202,7 @@ class WorkflowTabMixin:
         btn_row = ctk.CTkFrame(left, fg_color='transparent')
         btn_row.pack(fill='x', padx=14, pady=(0, 10))
         self._action_button(btn_row, "Draw Pathway", self._draw_pathway).pack(side='left', padx=(0, 6))
-        self._action_button(btn_row, "KEGG Demo", self._kegg_demo).pack(side='left')
+        self._action_button(btn_row, "KEGG Demo", self._kegg_demo, 'secondary').pack(side='left')
 
         right = self._card(body)
         right.pack(side='right', fill='both', expand=True, padx=(6, 0))
@@ -268,7 +268,7 @@ class WorkflowTabMixin:
         self._label(left, 'Load CSV or use demo data', 'body').pack(padx=14, anchor='w')
         btn_row = ctk.CTkFrame(left, fg_color='transparent')
         btn_row.pack(fill='x', padx=14, pady=(0, 10))
-        self._action_button(btn_row, "Load CSV", self._gwas_load).pack(side='left', padx=(0, 6))
+        self._action_button(btn_row, "Load CSV", self._gwas_load, 'secondary').pack(side='left', padx=(0, 6))
         self._action_button(btn_row, "Run Demo", self._gwas_demo).pack(side='left')
 
         right = self._card(body)

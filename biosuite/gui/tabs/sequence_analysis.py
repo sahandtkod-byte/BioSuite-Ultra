@@ -48,13 +48,16 @@ class SequenceAnalysisTabMixin:
         self.seq_stats.pack(fill='both', expand=True, padx=10, pady=(0, 6))
         btn_row2 = ctk.CTkFrame(right, fg_color='transparent')
         btn_row2.pack(fill='x', padx=10, pady=(0, 10))
-        for label, cmd, tip in [
+        for index, (label, cmd, tip) in enumerate([
                 ("GC%", self._seq_gc, "GC content percentage"),
                 ("Rev Comp", self._seq_revcomp, "Reverse complement of the sequence"),
                 ("Translate", self._seq_translate, "Translate DNA to protein"),
-                ("Stats", self._seq_stats_cmd, "Full composition statistics")]:
-            self._action_button(btn_row2, label, cmd, tip=tip).pack(side='left', padx=(0, 6))
-        self._action_button(btn_row2, "Copy", self._seq_copy_results, 'success',
+                ("Stats", self._seq_stats_cmd, "Full composition statistics")]):
+            # GC% is the primary action of the results card; the other three are
+            # peers and use the outlined secondary style.
+            variant = 'accent' if index == 0 else 'secondary'
+            self._action_button(btn_row2, label, cmd, variant, tip=tip).pack(side='left', padx=(0, 6))
+        self._action_button(btn_row2, "Copy", self._seq_copy_results, 'secondary',
                             tip="Copy results to clipboard").pack(side='left')
 
     def _load_seq_file(self):
@@ -173,7 +176,7 @@ class SequenceAnalysisTabMixin:
         btn_row = ctk.CTkFrame(inner, fg_color='transparent')
         btn_row.pack(fill='x', pady=(0, 8))
         self._action_button(btn_row, "Needleman-Wunsch (Global)", self._align_nw).pack(side='left', padx=(0, 8))
-        self._action_button(btn_row, "Smith-Waterman (Local)", self._align_sw, 'accent_dim').pack(side='left')
+        self._action_button(btn_row, "Smith-Waterman (Local)", self._align_sw, 'secondary').pack(side='left')
 
         self.align_result = self._text_box(inner, height=120)
         self.align_result.pack(fill='both', expand=True)
@@ -181,7 +184,7 @@ class SequenceAnalysisTabMixin:
         self._label(inner, 'Multiple Sequences (FASTA: >name then sequence)', 'sub').pack(anchor='w', pady=(8, 0))
         self.align_msa_input = self._text_box(inner, height=80)
         self.align_msa_input.pack(fill='x', pady=(0, 8))
-        self._action_button(inner, "Multiple Alignment (MSA)", self._align_msa).pack(anchor='w')
+        self._action_button(inner, "Multiple Alignment (MSA)", self._align_msa, 'secondary').pack(anchor='w')
 
     def _get_align_seq(self, widget):
         return widget.get("1.0", "end").strip().replace('\n', '').replace(' ', '')
@@ -339,8 +342,8 @@ class SequenceAnalysisTabMixin:
         btn_row = ctk.CTkFrame(inner, fg_color='transparent')
         btn_row.pack(fill='x', pady=(0, 8))
         self._action_button(btn_row, "Find ORFs", self._run_orf).pack(side='left', padx=(0, 8))
-        self._action_button(btn_row, "Find Restriction Sites", self._run_restriction).pack(side='left', padx=(0, 8))
-        self._action_button(btn_row, "Design Primers", self._run_primers, 'accent_dim').pack(side='left')
+        self._action_button(btn_row, "Find Restriction Sites", self._run_restriction, 'secondary').pack(side='left', padx=(0, 8))
+        self._action_button(btn_row, "Design Primers", self._run_primers, 'secondary').pack(side='left')
 
         self.orf_result = self._text_box(inner, height=200)
         self.orf_result.pack(fill='both', expand=True)

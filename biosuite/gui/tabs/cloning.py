@@ -42,7 +42,7 @@ class CloningTabMixin:
         self.cloning_seq.pack(side='left', fill='x', expand=True, padx=(0, 8))
         attach_tooltip(self.cloning_seq, "Paste a DNA sequence or load a plasmid from file.\n"
                                          "IUPAC ambiguity codes are accepted.", T)
-        load_btn = self._action_button(seq_row, "Load File", self._cloning_load_file)
+        load_btn = self._action_button(seq_row, "Load File", self._cloning_load_file, 'secondary')
         load_btn.pack(side='right')
         attach_tooltip(load_btn, "Load a FASTA/GenBank plasmid", T)
 
@@ -101,8 +101,7 @@ class CloningTabMixin:
         b_dig = self._action_button(btn_row, "Run Digestion", self._run_digestion)
         b_dig.pack(side='left', padx=(0, 8))
         attach_tooltip(b_dig, "Simulate the digest and print a full fragment report", T)
-        b_gel = self._action_button(btn_row, "Virtual Gel", self._run_virtual_gel,
-                                    color_key='success')
+        b_gel = self._action_button(btn_row, "Virtual Gel", self._run_virtual_gel, 'secondary')
         b_gel.pack(side='left')
         attach_tooltip(b_gel, "Render an agarose gel of the digest (interactive viewer)", T)
 
@@ -154,8 +153,7 @@ class CloningTabMixin:
         res_head = ctk.CTkFrame(inner, fg_color='transparent')
         res_head.pack(fill='x', pady=(0, 6))
         self._label(res_head, "Results", "sub").pack(side='left')
-        b_copy = self._action_button(res_head, "Copy", self._cloning_copy_results,
-                                     color_key='success')
+        b_copy = self._action_button(res_head, "Copy", self._cloning_copy_results, 'secondary')
         b_copy.pack(side='right', padx=(6, 0))
         attach_tooltip(b_copy, "Copy the full report to the clipboard", T)
         b_clr = self._action_button(res_head, "Clear",

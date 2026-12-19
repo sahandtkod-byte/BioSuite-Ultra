@@ -19,7 +19,8 @@ REQUIRED_KEYS = {
     'accent', 'accent_dim', 'accent_glow', 'on_accent', 'text', 'text_dim',
     'text_muted', 'border', 'border_light', 'border_focus',
     'sidebar_bg', 'sidebar_text', 'sidebar_hover', 'sidebar_active',
-    'sidebar_active_text', 'danger', 'success', 'warning', 'info', 'input_bg',
+    'sidebar_active_text', 'danger', 'danger_dim', 'on_danger',
+    'success', 'success_dim', 'warning', 'info', 'input_bg',
     'scrollbar', 'header_accent', 'overlay', 'dialog_bg', 'dialog_border',
 }
 
@@ -31,6 +32,8 @@ TEXT_PAIRS = [
     ('sidebar_text', 'sidebar_bg'),
     ('sidebar_active_text', 'sidebar_active'),
     ('on_accent', 'accent'), ('on_accent', 'accent_dim'),
+    ('on_accent', 'success'), ('on_accent', 'success_dim'),
+    ('on_danger', 'danger'), ('on_danger', 'danger_dim'),
     ('danger', 'card'), ('success', 'card'),
     ('warning', 'card'), ('info', 'card'),
 ]

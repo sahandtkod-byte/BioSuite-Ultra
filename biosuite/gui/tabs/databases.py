@@ -95,7 +95,7 @@ class DatabasesTabMixin:
         self.ff_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(file_row, "Browse",
                             lambda: self._browse_file(self.ff_path, [("All", "*.*")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
 
         self._action_button(inner, "Parse File", self._run_parse).pack(pady=(0, 8))
         self.ff_result = self._text_box(inner, height=250)

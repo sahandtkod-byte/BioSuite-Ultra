@@ -26,7 +26,7 @@ class TranscriptomicsTabMixin:
         self.expr_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(file_row, "Browse",
                             lambda: self._browse_file(self.expr_path, [("CSV/TSV", "*.csv *.tsv *.txt")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
 
         self._label(inner, 'Conditions (comma-separated, e.g., control,control,treat,treat)', 'dim').pack(anchor='w', pady=(0, 2))
         self.expr_conds = self._input_entry(inner, "control,control,treat,treat")
@@ -34,8 +34,8 @@ class TranscriptomicsTabMixin:
         self._action_button(inner, "Run Differential Expression", self._run_expr).pack(pady=(0, 8))
         extra_row = ctk.CTkFrame(inner, fg_color='transparent')
         extra_row.pack(fill='x', pady=(0, 8))
-        self._action_button(extra_row, "Fold Change", self._run_fold_change).pack(side='left', padx=(0, 8))
-        self._action_button(extra_row, "Effect Size", self._run_effect_size, 'accent_dim').pack(side='left')
+        self._action_button(extra_row, "Fold Change", self._run_fold_change, 'secondary').pack(side='left', padx=(0, 8))
+        self._action_button(extra_row, "Effect Size", self._run_effect_size, 'secondary').pack(side='left')
         self.expr_result = self._text_box(inner, height=200)
         self.expr_result.pack(fill='both', expand=True)
 
@@ -158,7 +158,7 @@ class TranscriptomicsTabMixin:
         self.trim_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(file_row, "Browse",
                             lambda: self._browse_file(self.trim_path, [("FASTQ", "*.fastq *.fq")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
 
         params_row = ctk.CTkFrame(inner, fg_color='transparent')
         params_row.pack(fill='x', pady=(0, 8))
@@ -226,7 +226,7 @@ class TranscriptomicsTabMixin:
         self.quant_reads.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(r1_row, "Browse",
                             lambda: self._browse_file(self.quant_reads, [("FASTQ", "*.fastq *.fq")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
 
         trans_row = ctk.CTkFrame(inner, fg_color='transparent')
         trans_row.pack(fill='x', pady=(0, 8))
@@ -234,7 +234,7 @@ class TranscriptomicsTabMixin:
         self.quant_trans.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(trans_row, "Browse",
                             lambda: self._browse_file(self.quant_trans, [("FASTA", "*.fasta *.fa")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
 
         self._action_button(inner, "Run Quantification", self._run_quant).pack(pady=(0, 8))
         self.quant_result = self._text_box(inner, height=200)

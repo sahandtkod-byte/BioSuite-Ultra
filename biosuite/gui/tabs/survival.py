@@ -26,11 +26,11 @@ class SurvivalTabMixin:
         file_row.pack(fill='x', pady=(0, 6))
         self.surv_path = self._input_entry(file_row, "CSV with 'time' and 'event' columns...")
         self.surv_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
-        self._action_button(file_row, "Load", self._surv_load).pack(side='right', padx=(0, 4))
+        self._action_button(file_row, "Load", self._surv_load, 'secondary').pack(side='right', padx=(0, 4))
         self._action_button(file_row, "Run Analysis", self._surv_run).pack(side='right')
 
         self._label(inner, "Or use demo data:", "small").pack(anchor='w', pady=(4, 4))
-        self._action_button(inner, "Run with Demo Data", self._surv_demo).pack(anchor='w', pady=(0, 8))
+        self._action_button(inner, "Run with Demo Data", self._surv_demo, 'secondary').pack(anchor='w', pady=(0, 8))
 
         self._label(inner, "Compare two groups (log-rank)", "sub").pack(anchor='w', pady=(4, 6))
         group_row = ctk.CTkFrame(inner, fg_color='transparent')
@@ -39,7 +39,7 @@ class SurvivalTabMixin:
         self.surv_group_col = self._input_entry(group_row, "group")
         self.surv_group_col.insert(0, "group")
         self.surv_group_col.pack(side='left', fill='x', expand=True, padx=(0, 8))
-        self._action_button(group_row, "Compare Groups", self._surv_logrank).pack(side='right')
+        self._action_button(group_row, "Compare Groups", self._surv_logrank, 'secondary').pack(side='right')
 
         self._label(inner, "Cox summary (median split)", "sub").pack(anchor='w', pady=(0, 6))
         cox_row = ctk.CTkFrame(inner, fg_color='transparent')
@@ -48,7 +48,7 @@ class SurvivalTabMixin:
         self.surv_cov_col = self._input_entry(cox_row, "covariate")
         self.surv_cov_col.insert(0, "covariate")
         self.surv_cov_col.pack(side='left', fill='x', expand=True, padx=(0, 8))
-        self._action_button(cox_row, "Run Cox Summary", self._surv_cox).pack(side='right')
+        self._action_button(cox_row, "Run Cox Summary", self._surv_cox, 'secondary').pack(side='right')
 
         ctk.CTkFrame(inner, height=1, fg_color=T['border']).pack(fill='x', pady=(4, 8))
 

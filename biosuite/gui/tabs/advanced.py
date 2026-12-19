@@ -26,7 +26,7 @@ class AdvancedTabMixin:
         self.sc_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(file_row, "Browse",
                             lambda: self._browse_file(self.sc_path, [("All", "*.*")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
 
         params = ctk.CTkFrame(inner, fg_color='transparent')
         params.pack(fill='x', pady=(0, 8))
@@ -102,7 +102,7 @@ class AdvancedTabMixin:
         self.pdb_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(file_row, "Browse",
                             lambda: self._browse_file(self.pdb_path, [("PDB", "*.pdb")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
 
         self._action_button(inner, "Analyze Structure", self._run_structure).pack(pady=(0, 8))
         self.struct_result = self._text_box(inner, height=250)
@@ -200,7 +200,7 @@ class AdvancedTabMixin:
         btn_row = ctk.CTkFrame(inner, fg_color='transparent')
         btn_row.pack(fill='x', pady=(0, 8))
         self._action_button(btn_row, "Run Analysis", self._run_popgen).pack(side='left', padx=(0, 8))
-        self._action_button(btn_row, "Run PCA", self._run_pca, 'accent_dim').pack(side='left')
+        self._action_button(btn_row, "Run PCA", self._run_pca, 'secondary').pack(side='left')
         self.popgen_result = self._text_box(inner, height=200)
         self.popgen_result.pack(fill='both', expand=True)
 
@@ -299,7 +299,7 @@ class AdvancedTabMixin:
         self.ml_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(file_row, "Browse",
                             lambda: self._browse_file(self.ml_path, [("CSV", "*.csv")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
 
         params = ctk.CTkFrame(inner, fg_color='transparent')
         params.pack(fill='x', pady=(0, 8))
@@ -313,8 +313,8 @@ class AdvancedTabMixin:
         btn_row = ctk.CTkFrame(inner, fg_color='transparent')
         btn_row.pack(fill='x', pady=(0, 8))
         self._action_button(btn_row, "Train Model", self._run_ml).pack(side='left', padx=(0, 6))
-        self._action_button(btn_row, "ROC Curve", self._run_ml_roc).pack(side='left', padx=(0, 6))
-        self._action_button(btn_row, "Select Features", self._run_ml_features).pack(side='left')
+        self._action_button(btn_row, "ROC Curve", self._run_ml_roc, 'secondary').pack(side='left', padx=(0, 6))
+        self._action_button(btn_row, "Select Features", self._run_ml_features, 'secondary').pack(side='left')
         self.ml_result = self._text_box(inner, height=250)
         self.ml_result.pack(fill='both', expand=True)
 
