@@ -7,6 +7,17 @@ Purple Cyber), a clearer button hierarchy, and fixes for the sidebar search gap,
 the status strip width and the clipped Sequence button row. The 45 `/api/v1`
 operations, the capability manifest and every existing result are unchanged.
 
+### Added
+
+- **`save_figure(fig, path, *, dpi=None, fmt=None)`** in
+  `biosuite.plotting.plot_api` — one export path for matplotlib and Plotly
+  figures: the extension (or `fmt=`) picks PNG, PDF, SVG or TIFF, plus HTML for
+  Plotly. Interactive figures export statically through the optional `kaleido`
+  package (`pip install "biosuite-ultra[export]"`), with an actionable error
+  naming the extra when it is missing. `output_html="plot.pdf"` / `".svg"` now
+  produce that format instead of `plot.pdf.png`, and the GUI save dialog offers
+  TIFF alongside PNG, PDF and SVG.
+
 ### Changed
 
 - **GUI themes reworked.** Four palettes ship: `dark` (new default: neutral

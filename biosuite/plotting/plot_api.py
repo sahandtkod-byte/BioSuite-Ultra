@@ -18,6 +18,7 @@ Usage:
 """
 import html
 import numbers
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -41,6 +42,7 @@ logger = get_logger(__name__)
 __all__ = [
     "volcano", "pca", "manhattan", "ma", "heatmap", "boxplot", "scatter",
     "barplot", "violin", "timeseries", "qqplot", "venn", "export_all_interactive",
+    "save_figure",
 ]
 
 # ── Theme helpers ────────────────────────────────────────────────────────────
@@ -97,16 +99,123 @@ def _png_path(output_html):
     return stem + '.png'
 
 
+#: Formats ``save_figure`` can write.  ``html`` is Plotly-only.
+_STATIC_FORMATS = ('png', 'pdf', 'svg', 'tiff')
+_FORMAT_ALIASES = {'tif': 'tiff', 'htm': 'html'}
+
+
+def _figure_backend(fig):
+    """Name the library behind *fig*: ``'plotly'`` or ``'matplotlib'``."""
+    if HAS_PLOTLY and isinstance(fig, go.Figure):
+        return 'plotly'
+    if callable(getattr(fig, 'savefig', None)):
+        return 'matplotlib'
+    raise TypeError(
+        "save_figure() needs a matplotlib Figure or a Plotly go.Figure, got "
+        f"{type(fig).__name__}")
+
+
+def _requested_format(path, fmt):
+    """The output format: *fmt* when given, otherwise *path*'s extension."""
+    if fmt is not None:
+        name = str(fmt).lower().lstrip('.')
+    else:
+        suffix = Path(path).suffix.lower().lstrip('.')
+        if not suffix:
+            raise ValueError(
+                f"save_figure() cannot infer a format from {path!r}: the name "
+                "has no extension; pass fmt='png', 'pdf', 'svg' or 'tiff'")
+        name = suffix
+    name = _FORMAT_ALIASES.get(name, name)
+    if name not in _STATIC_FORMATS and name != 'html':
+        raise ValueError(
+            f"save_figure() does not write {name!r} files; choose png, pdf, svg, "
+            "tiff or (Plotly only) html")
+    return name
+
+
+def _kaleido_installed():
+    """Whether Plotly's static-image engine is importable."""
+    try:
+        import kaleido  # noqa: F401
+    except ImportError:
+        return False
+    return True
+
+
+def _save_plotly_figure(fig, path, fmt_name, dpi):
+    """Write a Plotly figure as HTML, or as a static image through kaleido."""
+    if fmt_name == 'html':
+        fig.write_html(path)
+        return
+    if not _kaleido_installed():
+        raise RuntimeError(
+            "Static export of an interactive Plotly figure needs the optional "
+            "'kaleido' package. Install it with: pip install "
+            "\"biosuite-ultra[export]\" (or pip install kaleido), or save the "
+            "figure as HTML by using a .html path.")
+    extra = {'scale': dpi / 96.0} if dpi else {}
+    fig.write_image(path, format=fmt_name, **extra)
+
+
+def save_figure(fig, path, *, dpi=None, fmt=None):
+    """Write a matplotlib or Plotly figure to *path* in the requested format.
+
+    One export path for both back ends: the trailing extension of *path* picks
+    the format unless *fmt* overrides it.  ``.png``, ``.pdf``, ``.svg`` and
+    ``.tiff`` (``.tif``) work for both; ``.html`` is Plotly-only.
+
+    Args:
+        fig: a matplotlib ``Figure`` or a Plotly ``go.Figure``.
+        path: destination file.
+        dpi: raster resolution.  matplotlib defaults to 150 dpi (the value the
+            plot functions have always used); Plotly maps it to kaleido's
+            ``scale=dpi/96``.
+        fmt: explicit format (``'png'``, ``'pdf'``, ``'svg'``, ``'tiff'``,
+            ``'html'``) overriding the extension.
+
+    Returns:
+        The path written, as a string.
+
+    Raises:
+        TypeError: if *fig* is neither a matplotlib Figure nor a Plotly Figure.
+        ValueError: if the format is unknown or missing, or ``'html'`` is asked
+            for from a matplotlib figure.
+        RuntimeError: if a Plotly static export is requested while the optional
+            ``kaleido`` package is missing; the message names the
+            ``biosuite-ultra[export]`` extra to install.
+    """
+    target = str(path)
+    fmt_name = _requested_format(target, fmt)
+    if _figure_backend(fig) == 'plotly':
+        _save_plotly_figure(fig, target, fmt_name, dpi)
+    else:
+        if fmt_name == 'html':
+            raise ValueError(
+                "save_figure() cannot write HTML from a matplotlib figure; "
+                "request interactive=True for a Plotly figure, or use a .png, "
+                ".pdf, .svg or .tiff path")
+        fig.savefig(target, format=fmt_name,
+                    dpi=150 if dpi is None else dpi, bbox_inches='tight')
+    return target
+
+
 def _save_mpl_figure(fig, output_html):
     """Write a matplotlib figure when an ``output_html`` path was asked for.
 
     Every plot takes ``output_html``, and every one of them except ``volcano``
     quietly returned without writing anything when the Plotly backend was not
     being used — the caller got no file and no reason.  matplotlib cannot export
-    HTML, so the figure lands as a PNG under the requested stem.
+    HTML, so a ``.html`` / ``.htm`` name lands as a PNG under the requested
+    stem; any other extension (``.pdf``, ``.svg``, ``.tiff`` ...) is honoured
+    through :func:`save_figure` instead of becoming ``report.pdf.png``.
     """
-    if output_html:
-        fig.savefig(_png_path(output_html), dpi=150, bbox_inches='tight')
+    if not output_html:
+        return
+    target = str(output_html)
+    if target.lower().endswith(('.html', '.htm')):
+        target = _png_path(target)
+    save_figure(fig, target, dpi=150)
 
 
 # ── Input guards ─────────────────────────────────────────────────────────────
@@ -341,7 +450,7 @@ def volcano(log2fc, pvalues, gene_names=None, fc_thresh=1.0, p_thresh=0.05,
         fig.update_layout(title=title, xaxis_title='Log2 Fold Change',
                           yaxis_title='-log10(p-value)', template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -458,7 +567,7 @@ def pca(data, labels=None, group_col=None, n_components=2,
             ))
         fig.update_layout(title=title, xaxis_title=x_label, yaxis_title=y_label, template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -549,7 +658,7 @@ def manhattan(chromosomes, positions, pvalues, threshold=5e-8,
         fig.update_layout(title=title, xaxis_title="Chromosome", yaxis_title="-log10(p-value)",
                           template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -626,7 +735,7 @@ def ma(mean_expression, log_fc, sig=None, gene_names=None,
         fig.update_layout(title=title, xaxis_title='Mean Expression (log)',
                           yaxis_title='Log2 Fold Change', template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -699,7 +808,7 @@ def heatmap(data, row_labels=None, col_labels=None, title="Heatmap",
         ))
         fig.update_layout(title=title, template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -746,7 +855,7 @@ def boxplot(data_dict, title="Boxplot", ylabel="Value",
             fig.add_trace(go.Box(y=values, name=name, boxmean='sd'))
         fig.update_layout(title=title, yaxis_title=ylabel, template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -828,7 +937,7 @@ def scatter(x, y, labels=None, title="Scatter Plot", xlabel="X", ylabel="Y",
             ))
         fig.update_layout(title=title, xaxis_title=xlabel, yaxis_title=ylabel, template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -892,7 +1001,7 @@ def barplot(categories, values, errors=None, title="Barplot", ylabel="Value",
         ))
         fig.update_layout(title=title, yaxis_title=ylabel, template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -936,7 +1045,7 @@ def violin(data_dict, title="Violin Plot", ylabel="Value",
             fig.add_trace(go.Violin(y=values, name=name, box_visible=True, meanline_visible=True))
         fig.update_layout(title=title, yaxis_title=ylabel, template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -1015,7 +1124,7 @@ def timeseries(x, ys, names=None, title="Time Series", xlabel="Time", ylabel="Va
             fig.add_trace(go.Scatter(x=x, y=y, mode='lines+markers', name=name))
         fig.update_layout(title=title, xaxis_title=xlabel, yaxis_title=ylabel, template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -1077,7 +1186,7 @@ def qqplot(pvalues, title="Q-Q Plot", interactive=False, output_html=None):
         fig.update_layout(title=title, xaxis_title='Expected', yaxis_title='Observed',
                           template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         _apply_mpl_style()
@@ -1163,7 +1272,7 @@ def venn(set_sizes, set_names=None, title="Venn Diagram",
         ))
         fig.update_layout(title=title, template=PLOTLY_TEMPLATE)
         if output_html:
-            fig.write_html(output_html)
+            save_figure(fig, output_html)
         return fig
     else:
         from .biological_plots import draw_venn2, draw_venn3

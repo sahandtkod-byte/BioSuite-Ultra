@@ -11,11 +11,11 @@ import types
 from biosuite.plotting import plot_api
 
 
-def test_the_declared_surface_is_the_thirteen_public_plots():
+def test_the_declared_surface_is_the_public_plots_and_save_figure():
     assert sorted(plot_api.__all__) == sorted([
         "volcano", "pca", "manhattan", "ma", "heatmap", "boxplot", "scatter",
         "barplot", "violin", "timeseries", "qqplot", "venn",
-        "export_all_interactive"])
+        "export_all_interactive", "save_figure"])
 
 
 def test_every_declared_name_is_a_function_defined_by_this_module():

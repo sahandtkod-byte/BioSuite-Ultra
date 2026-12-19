@@ -280,6 +280,17 @@ def test_a_figure_that_cannot_be_written_names_the_reason(chrome, tmp_path):
     assert chrome.messages_of("error") == ["renderer has no such format"]
 
 
+def test_the_save_dialog_writes_a_tiff_figure(chrome, tmp_path):
+    chrome.save_path = str(tmp_path / "plot.tiff")
+
+    chrome.app._save_figure_dialog(_fig("Boxplot"), "boxplot")
+
+    written = list(tmp_path.iterdir())
+    assert [p.name for p in written] == ["plot.tiff"]
+    assert written[0].read_bytes()[:4] in (b"II*\x00", b"MM\x00*"), "TIFF magic"
+    assert chrome.status() == f"Figure saved: {tmp_path / 'plot.tiff'}"
+
+
 def test_f5_redraws_the_frame_the_user_is_on(chrome):
     chrome.app._show_frame('cloning')
 

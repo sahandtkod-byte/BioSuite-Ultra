@@ -88,6 +88,12 @@ notebook = [
 parallel = [
     # No additional dependencies needed - uses Python stdlib concurrent.futures
 ]
+export = [
+    # Static PNG/PDF/SVG/TIFF export of interactive Plotly figures.  Kept out of
+    # ``full``: kaleido ships or downloads a headless browser and the base
+    # install must stay light and offline.  HTML export needs nothing extra.
+    "kaleido>=0.2",
+]
 full = [
     "biosuite-ultra[bio]",
     "biosuite-ultra[gui]",

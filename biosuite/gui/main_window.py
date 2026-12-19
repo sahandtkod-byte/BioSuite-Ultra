@@ -872,12 +872,13 @@ class BioSuiteApp(
     def _save_figure_dialog(self, fig, default_name):
         path = filedialog.asksaveasfilename(
             defaultextension=".png", initialfile=f"{default_name}.png",
-            filetypes=[("PNG", "*.png"), ("PDF", "*.pdf"), ("SVG", "*.svg")],
+            filetypes=[("PNG", "*.png"), ("PDF", "*.pdf"), ("SVG", "*.svg"),
+                       ("TIFF", "*.tiff")],
             title="Save Figure As")
         if path:
             try:
-                fig.savefig(path, dpi=300, bbox_inches='tight',
-                            facecolor=fig.get_facecolor())
+                from ..plotting.plot_api import save_figure
+                save_figure(fig, path, dpi=300)
                 self._set_status(f"Figure saved: {path}")
             except Exception as e:
                 self._msg_error("Save Error", str(e))

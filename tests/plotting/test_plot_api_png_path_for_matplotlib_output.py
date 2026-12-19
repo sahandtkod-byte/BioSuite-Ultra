@@ -1,11 +1,12 @@
 """The PNG that stands in for a matplotlib figure asked to write HTML.
 
-``_save_mpl_figure`` did ``str(output_html).replace('.html', '.png')``.  A
-``report.pdf`` request therefore came back as a real PDF under a name that said
-PDF — the docstring promises a PNG — and a path with ``.html`` twice rewrote
-both halves, so ``out.html/run.html`` landed as ``out.png/run.png`` in a
-directory that no longer existed.  A name with no extension was passed to
-``savefig`` unchanged, which is the one shape matplotlib refuses.
+``_save_mpl_figure`` used to always call ``_png_path``, so a ``report.pdf``
+request came back as ``report.pdf.png`` even though the caller asked for a PDF,
+and a path with ``.html`` twice rewrote both halves.  Now only ``.html`` /
+``.htm`` names are rewritten to PNG; every other extension goes through
+``save_figure`` and is honoured.  ``_png_path`` itself still rewrites only the
+trailing extension, and a name with no extension is refused rather than passed
+to ``savefig`` unchanged.
 """
 import matplotlib
 matplotlib.use('Agg')
@@ -48,7 +49,7 @@ def test_a_html_suffix_inside_a_directory_name_survives(tmp_path):
     assert (nested / 'figure.png').read_bytes()[:4] == b'\x89PNG'
 
 
-def test_a_pdf_name_gets_a_png_beside_it_not_a_pdf(tmp_path):
+def test_an_explicit_pdf_name_is_written_as_a_pdf(tmp_path):
     target = tmp_path / 'figure.pdf'
     fig, ax = plt.subplots()
     ax.plot([1.0, 2.0], [3.0, 4.0])
@@ -56,9 +57,8 @@ def test_a_pdf_name_gets_a_png_beside_it_not_a_pdf(tmp_path):
     pa._save_mpl_figure(fig, str(target))
 
     written = sorted(p.name for p in tmp_path.iterdir())
-    assert written == ['figure.pdf.png'], "the docstring promises a PNG, so a PNG is written"
-    assert not target.exists(), "nothing is written under the PDF name"
-    assert (tmp_path / 'figure.pdf.png').read_bytes()[:4] == b'\x89PNG'
+    assert written == ['figure.pdf'], "the requested PDF name is honoured"
+    assert target.read_bytes()[:5] == b'%PDF-'
 
 
 def test_no_path_means_no_file(tmp_path):

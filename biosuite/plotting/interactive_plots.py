@@ -15,7 +15,7 @@ import numpy as np
 # The package's own validators: an empty array and a length mismatch are the two
 # mistakes every one of these functions used to absorb silently (an empty plotly
 # figure, or numpy's own IndexError from three frames down the stack).
-from .plot_api import _nonempty, _same_length
+from .plot_api import _nonempty, _same_length, save_figure
 
 # Public surface. ``biosuite/plotting/__init__.py`` star-imports this
 # module, and without this list it re-exports the module's own imports
@@ -70,7 +70,7 @@ def _write_html(fig, output_html):
     """
     if not output_html:
         return
-    fig.write_html(output_html)
+    save_figure(fig, output_html)
     print(f"Saved: {output_html}")
 
 
