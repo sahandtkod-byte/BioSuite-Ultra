@@ -124,11 +124,12 @@ PLOT_FUNCS = {}  # Populated by _build_plot_funcs after heavy imports load
 
 FONT_FAMILY = 'Segoe UI'
 FONT_MONO = 'Consolas'
-FONT_TITLE = (FONT_FAMILY, 22, 'bold')
-FONT_HEADING = (FONT_FAMILY, 16, 'bold')
-FONT_SUBHEADING = (FONT_FAMILY, 13, 'bold')
+# Five-step scale: caption 11, body 12, sub/heading 14/18, title 24.
+FONT_TITLE = (FONT_FAMILY, 24, 'bold')
+FONT_HEADING = (FONT_FAMILY, 18, 'bold')
+FONT_SUBHEADING = (FONT_FAMILY, 14, 'bold')
 FONT_BODY = (FONT_FAMILY, 12)
-FONT_SMALL = (FONT_FAMILY, 10)
+FONT_SMALL = (FONT_FAMILY, 11)
 FONT_SIDEBAR = (FONT_FAMILY, 12)
 FONT_CODE = (FONT_MONO, 11)
 FONT_BUTTON = (FONT_FAMILY, 12, 'bold')

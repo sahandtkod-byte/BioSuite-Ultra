@@ -33,6 +33,8 @@ class SequenceAnalysisTabMixin:
         info_row.pack(fill='x', padx=10, pady=(0, 4))
         self.seq_info_label = self._label(info_row, "0 bp", 'dim')
         self.seq_info_label.pack(side='left')
+        self._label(info_row, '   Paste FASTA/FASTQ text or press Load File.',
+                    'dim').pack(side='left')
         btn_row = ctk.CTkFrame(left, fg_color='transparent')
         btn_row.pack(fill='x', padx=10, pady=(0, 10))
         self._action_button(btn_row, "Load File", self._load_seq_file,
@@ -46,8 +48,12 @@ class SequenceAnalysisTabMixin:
         self._label(right, 'Results & Statistics', 'sub').pack(padx=14, pady=(14, 4), anchor='w')
         self.seq_stats = self._text_box(right, height=280)
         self.seq_stats.pack(fill='both', expand=True, padx=10, pady=(0, 6))
+        # Equal-width grid columns: five buttons in one packed row overflowed the
+        # card at the minimum window width and the last one ("Copy") was clipped.
         btn_row2 = ctk.CTkFrame(right, fg_color='transparent')
-        btn_row2.pack(fill='x', padx=10, pady=(0, 10))
+        btn_row2.pack(fill='x', padx=10, pady=(0, 6))
+        for column in range(4):
+            btn_row2.grid_columnconfigure(column, weight=1, uniform='seq_actions')
         for index, (label, cmd, tip) in enumerate([
                 ("GC%", self._seq_gc, "GC content percentage"),
                 ("Rev Comp", self._seq_revcomp, "Reverse complement of the sequence"),
@@ -56,9 +62,12 @@ class SequenceAnalysisTabMixin:
             # GC% is the primary action of the results card; the other three are
             # peers and use the outlined secondary style.
             variant = 'accent' if index == 0 else 'secondary'
-            self._action_button(btn_row2, label, cmd, variant, tip=tip).pack(side='left', padx=(0, 6))
-        self._action_button(btn_row2, "Copy", self._seq_copy_results, 'secondary',
-                            tip="Copy results to clipboard").pack(side='left')
+            self._action_button(btn_row2, label, cmd, variant, tip=tip).grid(
+                row=0, column=index, sticky='ew', padx=(0 if index == 0 else 6, 0))
+        copy_row = ctk.CTkFrame(right, fg_color='transparent')
+        copy_row.pack(fill='x', padx=10, pady=(0, 10))
+        self._action_button(copy_row, "Copy", self._seq_copy_results, 'secondary',
+                            tip="Copy results to clipboard").pack(side='right')
 
     def _load_seq_file(self):
         path = filedialog.askopenfilename(filetypes=[

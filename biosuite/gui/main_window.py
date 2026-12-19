@@ -40,6 +40,7 @@ from .themes import (
     FONT_FAMILY,
     FONT_HEADING,
     FONT_SMALL,
+    FONT_SUBHEADING,
     PLOT_FUNCS,
     THEMES,
 )
@@ -470,7 +471,7 @@ class BioSuiteApp(
                 self._show_plot_static(win, fig)
 
             hint = ctk.CTkLabel(
-                win, text="Toolbar: 🏠 reset  ·  ←→ history  ·  🔍 zoom  ·  ✋ pan  ·  💾 save  ·  Esc/Ctrl+W close",
+                win, text="Toolbar: reset  ·  ←→ history  ·  zoom  ·  pan  ·  save  ·  Esc/Ctrl+W close",
                 font=FONT_SMALL, text_color=T.get('text_muted', '#3d6b4a'))
             hint.pack(side='bottom', pady=(0, 6))
 
@@ -591,14 +592,16 @@ class BioSuiteApp(
         self.sidebar_search.bind('<KeyRelease>', self._on_module_search)
         self.sidebar_search.bind('<Return>', self._open_best_match)
         self._search_results = ctk.CTkFrame(self.sidebar_scroll, fg_color='transparent')
-        self._search_results.pack(fill='x', padx=8)
+        # Not packed here: an empty CTkFrame keeps its 200px default height and
+        # left a blank gap between the search box and the first category.  The
+        # frame is packed only while there are results to show.
         self._search_result_buttons = []
 
         self.sidebar_buttons = {}
 
         def _sidebar_category(title):
-            ctk.CTkLabel(self.sidebar_scroll, text=title, font=(FONT_FAMILY, 8, 'bold'),
-                        text_color=T['text_muted'], anchor='w').pack(fill='x', padx=10, pady=(6, 1))
+            ctk.CTkLabel(self.sidebar_scroll, text=title, font=(FONT_FAMILY, 10, 'bold'),
+                        text_color=T['text_muted'], anchor='w').pack(fill='x', padx=10, pady=(8, 2))
 
         FRAME_TIPS = {
             'plots': "40+ plot types: volcano, PCA, Manhattan, circos, UMAP...",
@@ -627,63 +630,63 @@ class BioSuiteApp(
             self._module_index.append((key, label, tip or ""))
 
         _sidebar_category("VISUALIZATION")
-        _sidebar_item('plots', '\U0001F4CA Plots Gallery')
+        _sidebar_item('plots', 'Plots Gallery')
 
         _sidebar_category("SEQUENCE & ALIGNMENT")
-        _sidebar_item('sequence', '\U0001F9EC Sequence Analysis')
-        _sidebar_item('alignment', '\U0001F504 Alignments')
-        _sidebar_item('phylogeny', '\U0001F333 Phylogenetics')
+        _sidebar_item('sequence', 'Sequence Analysis')
+        _sidebar_item('alignment', 'Alignments')
+        _sidebar_item('phylogeny', 'Phylogenetics')
 
         _sidebar_category("TRANSCRIPTOMICS")
-        _sidebar_item('expression', '\U0001F4C8 Expression Analysis')
-        _sidebar_item('trimming', '\u2702 Read Trimming')
-        _sidebar_item('quant', '\U0001F4CF RNA-seq Quantification')
+        _sidebar_item('expression', 'Expression Analysis')
+        _sidebar_item('trimming', 'Read Trimming')
+        _sidebar_item('quant', 'RNA-seq Quantification')
 
         _sidebar_category("GENOMICS & NGS")
-        _sidebar_item('ngs', '\U0001F500 Variant Calling / VCF')
-        _sidebar_item('assembly', '\U0001F9EA Genome Assembly')
+        _sidebar_item('ngs', 'Variant Calling / VCF')
+        _sidebar_item('assembly', 'Genome Assembly')
 
         _sidebar_category("SINGLE-CELL & PROTEINS")
-        _sidebar_item('singlecell', '\U0001F9EA Single-Cell RNA-seq')
-        _sidebar_item('structure', '\U0001F4A0 Protein Structure')
+        _sidebar_item('singlecell', 'Single-Cell RNA-seq')
+        _sidebar_item('structure', 'Protein Structure')
 
         _sidebar_category("SPECIALIZED")
-        _sidebar_item('metagenomics', '\U0001F30D Metagenomics')
-        _sidebar_item('crispr', '\U0001F52E CRISPR Design')
-        _sidebar_item('popgen', '\U0001F3AF Population Genetics')
-        _sidebar_item('ml', '\U0001F916 Machine Learning')
+        _sidebar_item('metagenomics', 'Metagenomics')
+        _sidebar_item('crispr', 'CRISPR Design')
+        _sidebar_item('popgen', 'Population Genetics')
+        _sidebar_item('ml', 'Machine Learning')
 
         _sidebar_category("SEQUENCE TOOLS")
-        _sidebar_item('orftools', '\U0001F9EC ORF / Primers / Enzymes')
-        _sidebar_item('databases', '\U0001F50D Database Search')
-        _sidebar_item('fileformats', '\U0001F4C4 File Formats')
+        _sidebar_item('orftools', 'ORF / Primers / Enzymes')
+        _sidebar_item('databases', 'Database Search')
+        _sidebar_item('fileformats', 'File Formats')
 
         _sidebar_category("ADVANCED VISUALIZATION")
-        _sidebar_item('upset', '\U0001F4CA UpSet Plots')
-        _sidebar_item('genomebrowser', '\U0001F4DC Genome Browser')
-        _sidebar_item('conservation', '\U0001F3B5 Sequence Logos')
-        _sidebar_item('syntenytabs', '\U0001F5FA Synteny Analysis')
-        _sidebar_item('interactive', '\U0001F5B1 Interactive Plots')
+        _sidebar_item('upset', 'UpSet Plots')
+        _sidebar_item('genomebrowser', 'Genome Browser')
+        _sidebar_item('conservation', 'Sequence Logos')
+        _sidebar_item('syntenytabs', 'Synteny Analysis')
+        _sidebar_item('interactive', 'Interactive Plots')
 
         _sidebar_category("WORKFLOW & DOMAIN")
-        _sidebar_item('pipeline', '\U0001F504 Pipeline Builder')
-        _sidebar_item('batch', '\U0001F4E6 Batch Processor')
-        _sidebar_item('gobrowser', '\U0001F3DB GO Browser')
-        _sidebar_item('pathway', '\U0001F9EC Pathway Visualization')
-        _sidebar_item('gwas', '\U0001F3AF GWAS Analysis')
-        _sidebar_item('epitope', '\U0001F9EC Epitope Prediction')
+        _sidebar_item('pipeline', 'Pipeline Builder')
+        _sidebar_item('batch', 'Batch Processor')
+        _sidebar_item('gobrowser', 'GO Browser')
+        _sidebar_item('pathway', 'Pathway Visualization')
+        _sidebar_item('gwas', 'GWAS Analysis')
+        _sidebar_item('epitope', 'Epitope Prediction')
 
         _sidebar_category("GENOMICS TOOLS")
-        _sidebar_item('16srna', '\U0001F9EA 16S rRNA Pipeline')
-        _sidebar_item('svcinv', '\U0001F500 SV / CNV Detection')
-        _sidebar_item('bigwig', '\U0001F4CA BigWig Reader')
+        _sidebar_item('16srna', '16S rRNA Pipeline')
+        _sidebar_item('svcinv', 'SV / CNV Detection')
+        _sidebar_item('bigwig', 'BigWig Reader')
 
         _sidebar_category("MOLECULAR CLONING")
-        _sidebar_item('cloning', '\U0001F9EA Cloning Toolkit')
+        _sidebar_item('cloning', 'Cloning Toolkit')
 
         _sidebar_category("ANALYSIS")
-        _sidebar_item('survival', '\U0001F4C8 Survival Analysis')
-        _sidebar_item('metabolomics', '\U0001F9EA Metabolomics')
+        _sidebar_item('survival', 'Survival Analysis')
+        _sidebar_item('metabolomics', 'Metabolomics')
 
         _sidebar_category("HELP & SETTINGS")
         _sidebar_item('apikey', 'API Keys Config')
@@ -691,7 +694,7 @@ class BioSuiteApp(
 
         ctk.CTkFrame(self.sidebar_scroll, height=1, fg_color=T['border']).pack(fill='x', padx=10, pady=(8, 4))
 
-        ctk.CTkLabel(self.sidebar_scroll, text="THEME", font=(FONT_FAMILY, 8, 'bold'),
+        ctk.CTkLabel(self.sidebar_scroll, text="THEME", font=(FONT_FAMILY, 10, 'bold'),
                       text_color=T['text_muted']).pack(anchor='w', padx=10, pady=(0, 4))
 
         self.theme_buttons = {}
@@ -708,7 +711,7 @@ class BioSuiteApp(
 
         version_frame = ctk.CTkFrame(self.sidebar, fg_color='transparent')
         version_frame.pack(side='bottom', fill='x', padx=18, pady=(0, 16))
-        ctk.CTkLabel(version_frame, text=f"v{__version__}", font=(FONT_FAMILY, 9),
+        ctk.CTkLabel(version_frame, text=f"v{__version__}", font=(FONT_FAMILY, 10),
                       text_color=T['text_muted']).pack(anchor='w')
         # Don't reset the frame the user is on during a theme rebuild —
         # only set the initial value at first launch.
@@ -722,6 +725,7 @@ class BioSuiteApp(
         for btn in self._search_result_buttons:
             btn.destroy()
         self._search_result_buttons = []
+        self._search_results.pack_forget()
         if not query:
             return
         scored = []
@@ -729,6 +733,10 @@ class BioSuiteApp(
             score = search_score(query, f"{label} {key} {tip}")
             if score > 0:
                 scored.append((score, key, label))
+        if not scored:
+            return
+        # Packed only while results exist, so the sidebar has no empty gap otherwise.
+        self._search_results.pack(fill='x', padx=8)
         scored.sort(key=lambda t: (-t[0], t[2].lower()))
         for _score, key, label in scored[:8]:
             btn = ctk.CTkButton(self._search_results, text=f"  {label}", anchor='w',
@@ -796,13 +804,15 @@ class BioSuiteApp(
         self.status_bar = ctk.CTkLabel(self.status_container, text="  Ready", anchor='w',
                                        font=FONT_SMALL, fg_color='transparent',
                                        text_color=T['text_dim'], height=30)
-        self.status_bar.pack(side='left', fill='x', expand=True)
         self.status_right = ctk.CTkLabel(
             self.status_container,
             text=f"theme: {T.get('name', self.current_theme_key)}  ",
             anchor='e', font=FONT_SMALL, fg_color='transparent',
             text_color=T['text_muted'], height=30)
-        self.status_right.pack(side='right')
+        # Pack the right-hand label first: with the status text packed first and
+        # expand=True, this label was squeezed down to a couple of characters.
+        self.status_right.pack(side='right', padx=(0, 8))
+        self.status_bar.pack(side='left', fill='x', expand=True)
         self._set_status(f"BioSuite Ultra v{__version__} loaded successfully")
 
     def _set_status(self, text, elapsed=None):
@@ -1086,7 +1096,7 @@ class BioSuiteApp(
 
     def _label(self, parent, text, style='body'):
         T = self.T
-        fonts = {'title': FONT_HEADING, 'sub': (FONT_FAMILY, 13, 'bold'), 'body': (FONT_FAMILY, 12),
+        fonts = {'title': FONT_HEADING, 'sub': FONT_SUBHEADING, 'body': FONT_BODY,
                  'small': FONT_SMALL, 'dim': FONT_SMALL}
         colors = {'title': T['text'], 'sub': T['text'], 'body': T['text'],
                    'small': T['text_dim'], 'dim': T['text_muted']}

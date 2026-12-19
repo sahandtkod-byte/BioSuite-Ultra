@@ -30,7 +30,8 @@ class CloningTabMixin:
         card = self._card(f)
         card.pack(fill='both', expand=True)
         inner = ctk.CTkScrollableFrame(card, fg_color='transparent',
-                                       scrollbar_button_color=T.get('scrollbar', T['border']))
+                                       scrollbar_button_color=T.get('scrollbar', T['border']),
+                                       scrollbar_button_hover_color=T.get('border_light', T['border']))
         inner.pack(fill='both', expand=True, padx=16, pady=12)
 
         # ── Restriction Digestion ──
@@ -162,6 +163,9 @@ class CloningTabMixin:
         b_clr.pack(side='right')
         self.cloning_result = self._text_box(inner, height=180)
         self.cloning_result.pack(fill='both', expand=True)
+        # Breathing room under the last box so the bottom actions are not flush
+        # with the card edge when the form is scrolled to the end.
+        ctk.CTkFrame(inner, height=14, fg_color='transparent').pack(fill='x')
         self._cloning_refresh_seq_info()
 
     # ── Helpers ─────────────────────────────────────────────────────────────
