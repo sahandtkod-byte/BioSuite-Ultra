@@ -1,6 +1,11 @@
 # Changelog
 
-## [Unreleased]
+## [7.2.0] - 2026-12-19
+
+GUI theme rework and layout fixes. Four themes (Dark, Light, Green Cyber,
+Purple Cyber), a clearer button hierarchy, and fixes for the sidebar search gap,
+the status strip width and the clipped Sequence button row. The 45 `/api/v1`
+operations, the capability manifest and every existing result are unchanged.
 
 ### Changed
 
