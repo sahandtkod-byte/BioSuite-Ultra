@@ -29,6 +29,13 @@ operations, the capability manifest and every existing result are unchanged.
 
 ### Fixed
 
+- **Pairwise alignment memory reduced ~16x.** `needleman_wunsch` and
+  `smith_waterman` keep two rolling score rows and a one-byte traceback matrix
+  instead of two full int64 matrices: a 15,000 x 15,000 pair peaks at ~216 MiB
+  instead of ~3.4 GiB (measured with tracemalloc, 3.4 s / 4.6 s on the release
+  machine). Outputs stay byte-identical to the full-matrix implementation on
+  randomised, gapped and tie-heavy inputs, and a regression test guards the
+  memory bound.
 - **Sidebar search left a 200px gap.** The empty results frame was always
   packed and kept CTkFrame's default height; it is now packed only while a
   query has matches.

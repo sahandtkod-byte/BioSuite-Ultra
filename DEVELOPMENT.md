@@ -8,8 +8,8 @@ measured from the tree — keep them accurate if you change the code.
 - **12 plotting modules** exposing **167 functions** (105 public); the GUI plot catalogue lists **40 plot types** in 9 categories
 - **11 GUI tabs**, **117 CLI menu options**, **22 direct subcommands**, **45 REST API endpoints** (under `/api/v1/*`), **12 MCP tools** and **8 agent routes** (under `/agent/v1/*`)
 - **169 restriction enzymes** (`RESTRICTION_ENZYMES` in `biosuite/core/utils.py`)
-- **50,239 lines** of Python across 123 modules in `biosuite/`
-- **500 test files**; the run recorded under Current Status is the authoritative figure
+- **50,269 lines** of Python across 123 modules in `biosuite/`
+- **501 test files**; the run recorded under Current Status is the authoritative figure
 
 ## Architecture
 ```
@@ -22,7 +22,7 @@ biosuite/
 ├── mcp.py          # `python -m biosuite.mcp` entry point for the MCP stdio server
 ├── notebook/       # Jupyter magics + ipywidgets (optional IPython deps, guarded)
 └── plotting/       # 12 modules, matplotlib + plotly backends
-tests/              # 500 files
+tests/              # 501 files
 benchmarks/         # pytest-benchmark suite
 examples/           # 8 tutorial scripts + 5 notebooks
 docs/               # Sphinx
@@ -68,7 +68,7 @@ The API tests need `fastapi` + `httpx`; they read the key from `BIOSUITE_API_KEY
 - Coverage totals: **24,380 statements** with 0 missed and **7,924 branches**
   with 0 partial.
 - Source size at this head: **50,118 lines** across **123** Python modules in
-  `biosuite/`, with **500** test files under `tests/` (`find biosuite -name '*.py'`
+  `biosuite/`, with **501** test files under `tests/` (`find biosuite -name '*.py'`
   and `find tests -name 'test_*.py'`).
 - The 17 skips are environment-dependent (optional scientific engines/extras and
   checks that need POSIX mode bits); they are reported by `pytest -rs` and are not
