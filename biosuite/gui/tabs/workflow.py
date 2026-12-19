@@ -202,7 +202,7 @@ class WorkflowTabMixin:
         btn_row = ctk.CTkFrame(left, fg_color='transparent')
         btn_row.pack(fill='x', padx=14, pady=(0, 10))
         self._action_button(btn_row, "Draw Pathway", self._draw_pathway).pack(side='left', padx=(0, 6))
-        self._action_button(btn_row, "KEGG Demo", self._kegg_demo, 'secondary').pack(side='left')
+        self._action_button(btn_row, "KEGG Demo", self._kegg_demo, 'ghost').pack(side='left')
 
         right = self._card(body)
         right.pack(side='right', fill='both', expand=True, padx=(6, 0))

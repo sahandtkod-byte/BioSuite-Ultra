@@ -45,6 +45,9 @@ operations, the capability manifest and every existing result are unchanged.
   symlinks (WinError 1314) instead of failing.
 - **Theme switch test flakiness.** The test locates its zero-delay rebuild
   callback in the queue rather than assuming it is first.
+- **Path-resolver escape branch covered on Windows.** The symlink-escape guard
+  in `resolve_user_path` is now also tested by simulating the escaping realpath,
+  so the 100% branch-coverage gate holds on hosts that cannot create symlinks.
 
 ## [7.1.0] - 2026-12-07
 

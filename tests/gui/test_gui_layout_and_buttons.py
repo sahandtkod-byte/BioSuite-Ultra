@@ -6,6 +6,7 @@ label must be packed before the expanding status text, the Sequence results card
 must not put five buttons in one packed row, and sidebar labels are plain text.
 """
 import customtkinter as ctk
+import pytest
 
 
 def _descendants(widget):
@@ -76,3 +77,35 @@ def test_sidebar_labels_and_titles_are_plain_text(gui_app):
         assert all(ord(ch) < 128 for ch in text), f"{key} label still carries an icon: {text!r}"
     app._show_frame("plots")
     assert app.title().strip() == "BioSuite Ultra  ·  Plots Gallery"
+
+
+def test_action_button_variants_style_themselves(gui_app):
+    app = gui_app
+    parent = app.frames["plots"]
+    buttons = {
+        "primary": app._action_button(parent, "P", lambda: None),
+        "secondary": app._action_button(parent, "S", lambda: None, "secondary"),
+        "ghost": app._action_button(parent, "G", lambda: None, "ghost"),
+        "danger": app._action_button(parent, "D", lambda: None, "danger"),
+        "success": app._action_button(parent, "K", lambda: None, "success"),
+    }
+    try:
+        assert buttons["primary"].cget("fg_color") == app.T["accent"]
+        assert buttons["primary"].cget("text_color") == app.T["on_accent"]
+        assert buttons["secondary"].cget("fg_color") == app.T["card"]
+        assert buttons["secondary"].cget("border_width") == 1
+        assert buttons["secondary"].cget("border_color") == app.T["border_light"]
+        assert buttons["ghost"].cget("fg_color") == "transparent"
+        assert buttons["ghost"].cget("text_color") == app.T["text_dim"]
+        assert buttons["danger"].cget("fg_color") == app.T["danger"]
+        assert buttons["danger"].cget("text_color") == app.T["on_danger"]
+        assert buttons["success"].cget("fg_color") == app.T["success"]
+        assert buttons["success"].cget("text_color") == app.T["on_accent"]
+    finally:
+        for button in buttons.values():
+            button.destroy()
+
+
+def test_an_unknown_button_variant_is_refused(gui_app):
+    with pytest.raises(ValueError, match="unknown variant"):
+        gui_app._action_button(gui_app.frames["plots"], "x", lambda: None, "bogus")

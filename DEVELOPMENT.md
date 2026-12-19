@@ -8,7 +8,7 @@ measured from the tree — keep them accurate if you change the code.
 - **12 plotting modules** exposing **167 functions** (105 public); the GUI plot catalogue lists **40 plot types** in 9 categories
 - **11 GUI tabs**, **117 CLI menu options**, **22 direct subcommands**, **45 REST API endpoints** (under `/api/v1/*`), **12 MCP tools** and **8 agent routes** (under `/agent/v1/*`)
 - **169 restriction enzymes** (`RESTRICTION_ENZYMES` in `biosuite/core/utils.py`)
-- **50,238 lines** of Python across 123 modules in `biosuite/`
+- **50,239 lines** of Python across 123 modules in `biosuite/`
 - **500 test files**; the run recorded under Current Status is the authoritative figure
 
 ## Architecture
@@ -61,11 +61,11 @@ The API tests need `fastapi` + `httpx`; they read the key from `BIOSUITE_API_KEY
 
 ## Current Status
 - Version: **7.2.0**
-- Last verified release run: **10,811 passed, 17 skipped, 0 failed** on
-  Windows 10 / Python 3.13.3 (local release gate, four workers, coverage gate),
+- Last verified release run: **10,810 passed, 28 skipped, 0 failed** on
+  Windows 10 / Python 3.10.22 (local release gate, four workers, coverage gate),
   with **100.00%** statement and branch coverage of `biosuite/`. CI runs the full
   suite on 3.10, 3.11 and 3.12 under Xvfb with Tk bindings installed.
-- Coverage totals: **24,349 statements** with 0 missed and **7,908 branches**
+- Coverage totals: **24,380 statements** with 0 missed and **7,924 branches**
   with 0 partial.
 - Source size at this head: **50,118 lines** across **123** Python modules in
   `biosuite/`, with **500** test files under `tests/` (`find biosuite -name '*.py'`

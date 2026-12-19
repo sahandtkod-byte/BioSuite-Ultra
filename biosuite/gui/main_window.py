@@ -1048,8 +1048,9 @@ class BioSuiteApp(
         * ``'ghost'`` - text-only button for low-stakes helpers
         * ``'danger'`` - destructive action (Clear, Delete)
         * ``'success'`` - positive confirmation (Save)
-        * any other theme colour name (``'info'``, ``'warning'`` ...) is used as
-          a solid fill with the theme's on-accent ink.
+
+        Any other value raises ``ValueError``: a mistyped variant should fail
+        while the tab is built, not paint an unreadable button.
         """
         T = self.T
         style = {'height': 36, 'corner_radius': 8, 'font': FONT_BUTTON, 'command': command}
@@ -1070,9 +1071,9 @@ class BioSuiteApp(
             style.update(fg_color=T['success'], hover_color=T['success_dim'],
                          text_color=T['on_accent'])
         else:
-            color = T.get(color_key, T['accent'])
-            hover = T.get(f'{color_key}_dim', color)
-            style.update(fg_color=color, hover_color=hover, text_color=T['on_accent'])
+            raise ValueError(
+                f"_action_button() got unknown variant {color_key!r}; use "
+                "'accent', 'secondary', 'ghost', 'danger' or 'success'")
         btn = ctk.CTkButton(parent, text=text, **style)
         if tip:
             attach_tooltip(btn, tip, T)

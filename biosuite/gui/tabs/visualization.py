@@ -585,7 +585,7 @@ class VisualizationTabMixin:
         btn_row.pack(fill='x', padx=14, pady=(8, 10))
         self._action_button(btn_row, "Load CSV", self._inter_load_csv, 'secondary').pack(side='left', padx=(0, 6))
         self._action_button(btn_row, "Generate", self._inter_generate).pack(side='left', padx=(0, 6))
-        self._action_button(btn_row, "Demo Data", self._inter_demo, 'secondary').pack(side='left')
+        self._action_button(btn_row, "Demo Data", self._inter_demo, 'ghost').pack(side='left')
 
         right = self._card(body)
         right.pack(side='right', fill='both', expand=True, padx=(6, 0))
