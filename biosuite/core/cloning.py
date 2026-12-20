@@ -245,12 +245,10 @@ def simulate_digestion(sequence: str,
         fragments : list of dict  — each dict has 'size', 'sequence', 'start', 'end'
         sizes : list of int       — fragment sizes in bp (for backward compat)
         total_bp : int            — total sequence length
-        cuts : list of dict       — cut info dicts {enzyme, site_start, cut_offset,
-                                                    cut_pos, strand}
+        cuts : list of dict       — cut info dicts {enzyme, site_start, cut_offset, cut_pos, strand}
         enzymes_used : list       — enzyme names used
         overhangs : dict          — enzyme_name -> overhang type ('5prime', '3prime', 'blunt')
-        warnings : list of str    — caveats; non-empty when an enzyme's cut geometry
-                                    was derived from an unverified table entry
+        warnings : list of str    — caveats; non-empty when an enzyme's cut geometry was derived from an unverified table entry
 
     Raises
     ------
@@ -584,6 +582,15 @@ def design_primers(target_seq: str,
     """
     Design forward and reverse primers from the start and end of *target_seq*.
 
+    Parameters
+    ----------
+    target_seq : str
+        Template sequence; the forward primer is its first ``primer_length``
+        bases and the reverse primer the reverse complement of its last
+        ``primer_length`` bases.
+    primer_length : int, optional
+        Length of each primer in nucleotides (default 20).
+
     Returns
     -------
     dict with keys:
@@ -594,6 +601,12 @@ def design_primers(target_seq: str,
         fwd_gc  : float
         rev_gc  : float
         warnings : list of str
+
+    Raises
+    ------
+    ValueError
+        If *primer_length* is less than 1, or *target_seq* is shorter than one
+        primer.
     """
     seq = _validate_dna(target_seq, "primer template")
     warnings = []
@@ -665,6 +678,17 @@ def simulate_pcr(template: str,
     product is the first forward site that has a reverse-primer site downstream
     of it, paired with the nearest such site.
 
+    Parameters
+    ----------
+    template : str
+        DNA template the primers are matched against.
+    fwd_primer : str
+        Forward primer, 5'->3' (IUPAC codes allowed).
+    rev_primer : str
+        Reverse primer, 5'->3' (IUPAC codes allowed).
+    cycles : int, optional
+        Number of amplification cycles recorded in the result (default 30).
+
     Returns
     -------
     dict with keys:
@@ -672,8 +696,7 @@ def simulate_pcr(template: str,
         size : int         — product length in bp
         cycles : int       — number of cycles used
         fwd_pos : int      — forward primer binding position (0-based)
-        rev_pos : int      — start of the reverse primer's binding site on the
-                             top strand (0-based)
+        rev_pos : int      — start of the reverse primer's binding site on the top strand (0-based)
         efficiency : float — estimated per-cycle amplification efficiency
         warnings : list of str
 
@@ -795,13 +818,9 @@ def verify_insert(product: str,
     -------
     dict with keys:
         insert_found : bool
-        forward_orientation : bool
-                             Always True when a self-complementary insert is
-                             found: its two readings are the same string.
+        forward_orientation : bool — always True when a self-complementary insert is found: its two readings are the same string.
         insert_start : int or None
-        insert_end : int or None
-                    End of the located copy plus any head-to-tail repeats of it,
-                    so a tandem insertion is reported as one inserted block.
+        insert_end : int or None — end of the located copy plus any head-to-tail repeats of it, so a tandem insertion is reported as one block.
         warnings : list of str
     """
     prod = _validate_dna(product, "product")
@@ -1186,6 +1205,16 @@ def format_digest_report(result: dict) -> str:
     *result* is the dict from simulate_digestion(); 'overhangs' and 'warnings'
     may be left out because both describe optional state, everything else is
     read directly -- a report must not print a zero for a number it never got.
+
+    Parameters
+    ----------
+    result : dict
+        Digestion result from :func:`simulate_digestion`.
+
+    Returns
+    -------
+    str
+        Multi-line report listing cut sites, fragments and totals.
     """
     lines = [
         "=" * 60,
@@ -1245,6 +1274,16 @@ def format_primer_report(primers: dict) -> str:
     The four measurements are read directly: a dict that lacks them used to be
     reported as a primer pair with Tm 0.0 °C and GC 0.0 %, which is a number the
     caller never measured.
+
+    Parameters
+    ----------
+    primers : dict
+        Primer pair from :func:`design_primers`.
+
+    Returns
+    -------
+    str
+        Multi-line report with sequences, Tm, GC content and warnings.
     """
     fwd = primers["forward"]
     rev = primers["reverse"]
@@ -1282,7 +1321,18 @@ def format_primer_report(primers: dict) -> str:
 
 
 def format_pcr_report(result: dict) -> str:
-    """Return a formatted text report for a PCR result."""
+    """Return a formatted text report for a PCR result.
+
+    Parameters
+    ----------
+    result : dict
+        PCR result from :func:`simulate_pcr`.
+
+    Returns
+    -------
+    str
+        Multi-line report with product size, cycles and warnings.
+    """
     lines = [
         "=" * 60,
         "  PCR AMPLIFICATION REPORT",
@@ -1309,7 +1359,18 @@ def format_pcr_report(result: dict) -> str:
 
 
 def format_ligation_report(result: dict) -> str:
-    """Return a formatted text report for a ligation result."""
+    """Return a formatted text report for a ligation result.
+
+    Parameters
+    ----------
+    result : dict
+        Ligation result from :func:`simulate_ligation`.
+
+    Returns
+    -------
+    str
+        Multi-line report with fragment count, topology and notes.
+    """
     lines = [
         "=" * 60,
         "  LIGATION REPORT",

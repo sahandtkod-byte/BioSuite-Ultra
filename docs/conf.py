@@ -48,6 +48,10 @@ autodoc_default_options = {
 
 napoleon_google_docstring = True
 napoleon_numpy_docstring = True
+# Render ``Attributes:`` sections as :ivar: field lists.  As attribute
+# directives they collided with autodoc's own entry for every annotated
+# dataclass field (26 "duplicate object description" warnings).
+napoleon_use_ivar = True
 
 intersphinx_mapping = {
     'python': ('https://docs.python.org/3', None),

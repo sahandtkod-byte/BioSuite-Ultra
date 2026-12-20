@@ -41,6 +41,14 @@ class CRISPRResult:
 
 
 def check_crispr_tools():
+    """Report which CRISPR back ends are importable.
+
+    Returns
+    -------
+    dict
+        ``{'crispor_api': bool}`` — whether the standard-library HTTP client
+        needed for the CRISPOR backend is available.
+    """
     return {'crispor_api': HAS_URLLIB}
 
 
@@ -231,6 +239,17 @@ def design_guides(sequence, pam_type='SpCas9', guide_length=20, max_guides=20, t
 
 
 def format_crispr_report(result):
+    """Format a CRISPR guide-design result as a readable report.
+
+    Args:
+        result: a ``CRISPRResult`` (from :func:`design_guides`) with
+            ``engine``, ``target_sequence``, ``num_guides``, ``guides`` and
+            ``message`` attributes.
+
+    Returns:
+        str: multi-line report listing up to ten guides with PAM, strand,
+        score and GC content.
+    """
     lines = [
         "=== CRISPR Guide RNA Design Report ===",
         f"Engine: {result.engine}",

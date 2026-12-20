@@ -37,6 +37,14 @@ operations, the capability manifest and every existing result are unchanged.
   11/12/14/18/24, inputs get a neutral border with an accent focus ring, and
   the status bar shows the active theme at the right edge.
 - **README.** GUI screenshots added under "See it in action".
+- **API reference covers every public module.** `docs/api/index.rst` now lists
+  all 44 `biosuite.core` modules, the three `core.workflow` modules and all 12
+  plotting modules (60 `automodule` entries, was 15), with ten runnable quick
+  examples and docstring gaps filled in the ten priority modules (cloning,
+  CRISPR, databases, single-cell, NGS).  Sphinx builds with zero warnings:
+  `napoleon_use_ivar` stops duplicate dataclass attribute entries, `docs/_static`
+  exists, and malformed docstring markup in cloning, popgen, expression,
+  md_simulation, plugin, provenance and workflow.batch was corrected.
 
 ### Fixed
 
