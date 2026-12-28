@@ -206,10 +206,12 @@ def test_a_target_that_resolves_outside_the_root_is_refused(tmp_path, monkeypatc
     outside = str(tmp_path.parent / "outside-target.txt")
     real_realpath = os.path.realpath
 
-    def escaping_realpath(path):
+    def escaping_realpath(path, *args, **kwargs):
+        # Python 3.11+ pathlib resolves with ``os.path.realpath(..., strict=...)``,
+        # so the stand-in must forward the optional arguments.
         if str(path).endswith("inside.fasta"):
             return outside
-        return real_realpath(path)
+        return real_realpath(path, *args, **kwargs)
 
     monkeypatch.setattr(os.path, "realpath", escaping_realpath)
 
