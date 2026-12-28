@@ -36,7 +36,10 @@ operations, the capability manifest and every existing result are unchanged.
   window title follows), section labels are 10pt, the font scale is
   11/12/14/18/24, inputs get a neutral border with an accent focus ring, and
   the status bar shows the active theme at the right edge.
-- **README.** GUI screenshots added under "See it in action".
+- **README and CLI help.** GUI screenshots added under "See it in action";
+  `biosuite --help` now lists the agent gateway commands (`tools`, `invoke`,
+  `mcp`), the README subcommand list includes `search`, and stale figures
+  (skip count, source size, citation date) were refreshed.
 - **API reference covers every public module.** `docs/api/index.rst` now lists
   all 44 `biosuite.core` modules, the three `core.workflow` modules and all 12
   plotting modules (60 `automodule` entries, was 15), with ten runnable quick
@@ -74,6 +77,10 @@ operations, the capability manifest and every existing result are unchanged.
 - **Path-resolver escape branch covered on Windows.** The symlink-escape guard
   in `resolve_user_path` is now also tested by simulating the escaping realpath,
   so the 100% branch-coverage gate holds on hosts that cannot create symlinks.
+- **Input focus-ring callbacks tolerate a missing event.** A live session logged
+  `TypeError: ... missing 1 required positional argument: 'e'` when Tk invoked
+  the bound command without the event object; `_focus_ring` now takes the event
+  optionally and a regression test covers both call shapes.
 
 ## [7.1.0] - 2026-12-07
 
