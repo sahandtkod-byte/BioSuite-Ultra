@@ -61,16 +61,16 @@ The API tests need `fastapi` + `httpx`; they read the key from `BIOSUITE_API_KEY
 
 ## Current Status
 - Version: **7.2.0**
-- Last verified release run: **10,867 passed, 28 skipped, 0 failed** on
+- Last verified release run: **10,872 passed, 24 skipped, 0 failed** on
   Windows 10 / Python 3.10.22 (local release gate, four workers, coverage gate),
   with **100.00%** statement and branch coverage of `biosuite/`. CI runs the full
   suite on 3.10, 3.11 and 3.12 under Xvfb with Tk bindings installed.
-- Coverage totals: **24,455 statements** with 0 missed and **7,952 branches**
+- Coverage totals: **24,460 statements** with 0 missed and **7,952 branches**
   with 0 partial.
 - Source size at this head: **50,697 lines** across **123** Python modules in
   `biosuite/`, with **502** test files under `tests/` (`find biosuite -name '*.py'`
   and `find tests -name 'test_*.py'`).
-- The 28 skips are environment-dependent (optional scientific engines/extras and
+- The 24 skips are environment-dependent (optional scientific engines/extras and
   checks that need POSIX mode bits); they are reported by `pytest -rs` and are not
   failures. The local gate ran with Tk 8.6, so the GUI tests executed.
 - CI runs the same suite on 3.10/3.11/3.12 with Tk bindings installed, plus lint,
