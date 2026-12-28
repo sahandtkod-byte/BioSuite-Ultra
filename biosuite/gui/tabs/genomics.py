@@ -25,7 +25,7 @@ class GenomicsTabMixin:
         self.vcf_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(file_row, "Browse",
                             lambda: self._browse_file(self.vcf_path, [("VCF", "*.vcf")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
         self._action_button(inner, "Load VCF & Show Manhattan Plot", self._load_vcf).pack(pady=(0, 8))
         self.vcf_result = self._text_box(inner, height=240)
         self.vcf_result.pack(fill='both', expand=True)
@@ -78,7 +78,7 @@ class GenomicsTabMixin:
         self.asm_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(file_row, "Browse",
                             lambda: self._browse_file(self.asm_path, [("FASTQ", "*.fastq *.fq")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
 
         self._action_button(inner, "Run Assembly", self._run_assembly).pack(pady=(0, 8))
         self.asm_result = self._text_box(inner, height=200)
@@ -118,7 +118,7 @@ class GenomicsTabMixin:
         self.mg_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(file_row, "Browse",
                             lambda: self._browse_file(self.mg_path, [("FASTQ", "*.fastq *.fq")])
-                            ).pack(side='right')
+                            , 'secondary').pack(side='right')
 
         self._action_button(inner, "Run Classification", self._run_meta).pack(pady=(0, 8))
         self.mg_result = self._text_box(inner, height=250)
@@ -130,7 +130,7 @@ class GenomicsTabMixin:
             div_row, "Abundance CSVs (taxon,count), comma-separated paths...")
         self.mg_div_paths.pack(side='left', fill='x', expand=True, padx=(0, 8))
         self._action_button(div_row, "Analyze Diversity",
-                            self._run_diversity).pack(side='right')
+                            self._run_diversity, 'secondary').pack(side='right')
 
     def _run_meta(self):
         path = self.mg_path.get().strip()
@@ -249,7 +249,7 @@ class GenomicsTabMixin:
         btn_row = ctk.CTkFrame(left, fg_color='transparent')
         btn_row.pack(fill='x', padx=14, pady=(0, 10))
         self._action_button(btn_row, "Load CSV", self._svcnv_load).pack(side='left', padx=(0, 6))
-        self._action_button(btn_row, "Demo Data", self._svcnv_demo).pack(side='left')
+        self._action_button(btn_row, "Demo Data", self._svcnv_demo, 'secondary').pack(side='left')
 
         right = self._card(body)
         right.pack(side='right', fill='both', expand=True, padx=(6, 0))
@@ -337,7 +337,7 @@ class GenomicsTabMixin:
         self._label(left, 'BigWig File', 'sub').pack(padx=14, pady=(14, 4), anchor='w')
         btn_row = ctk.CTkFrame(left, fg_color='transparent')
         btn_row.pack(fill='x', padx=14, pady=(0, 10))
-        self._action_button(btn_row, "Browse File", self._bigwig_browse).pack(side='left', padx=(0, 6))
+        self._action_button(btn_row, "Browse File", self._bigwig_browse, 'secondary').pack(side='left', padx=(0, 6))
         self._action_button(btn_row, "Read File", self._bigwig_read).pack(side='left')
 
         right = self._card(body)

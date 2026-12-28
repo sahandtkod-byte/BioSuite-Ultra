@@ -41,8 +41,10 @@ def test_applying_a_theme_defers_the_rebuild(themed, monkeypatch):
     app._apply_theme(other_theme(app))
 
     assert rebuilt == [], "the rebuild ran inline instead of being deferred"
-    assert scheduled and scheduled[0][0] == 0
-    assert scheduled[0][1] == app._finish_theme_switch
+    # customtkinter may queue its own after(1, focus) when the appearance mode
+    # changes, so look for the zero-delay rebuild callback instead of assuming it
+    # is the first entry in the queue.
+    assert (0, app._finish_theme_switch) in scheduled
     assert app._theme_overlay is not None
     assert app._theme_overlay.winfo_exists()
 

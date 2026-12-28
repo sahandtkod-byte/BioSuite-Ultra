@@ -1090,7 +1090,7 @@ def compute_radius_of_gyration(coords: np.ndarray, masses: np.ndarray) -> float:
     """
     Mass-weighted radius of gyration.
 
-    Rg = sqrt( sum_i m_i |r_i - COM|^2 / sum_i m_i )
+    ``Rg = sqrt( sum_i m_i * |r_i - COM|^2 / sum_i m_i )``
     """
     coords = _as_float_coords(coords)
     masses = np.asarray(masses, dtype=np.float64)

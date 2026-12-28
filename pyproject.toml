@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "biosuite-ultra"
-version = "7.1.0"
+version = "7.2.0"
 description = "Pure-Python bioinformatics platform: 47 analysis modules, CLI, GUI, Python API, REST, and an MCP agent gateway for a 341-capability catalog"
 readme = "README.md"
 license = {text = "MIT"}
@@ -87,6 +87,12 @@ notebook = [
 ]
 parallel = [
     # No additional dependencies needed - uses Python stdlib concurrent.futures
+]
+export = [
+    # Static PNG/PDF/SVG/TIFF export of interactive Plotly figures.  Kept out of
+    # ``full``: kaleido ships or downloads a headless browser and the base
+    # install must stay light and offline.  HTML export needs nothing extra.
+    "kaleido>=0.2",
 ]
 full = [
     "biosuite-ultra[bio]",

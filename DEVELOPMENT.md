@@ -5,11 +5,11 @@ BioSuite Ultra is a pure-Python bioinformatics platform. All numbers below were
 measured from the tree — keep them accurate if you change the code.
 
 - **47 analysis modules** in `biosuite/core/` (+ `biosuite/core/workflow/`)
-- **12 plotting modules** exposing **167 functions** (105 public); the GUI plot catalogue lists **40 plot types** in 9 categories
+- **12 plotting modules** exposing **172 functions** (106 public); the GUI plot catalogue lists **40 plot types** in 9 categories
 - **11 GUI tabs**, **117 CLI menu options**, **22 direct subcommands**, **45 REST API endpoints** (under `/api/v1/*`), **12 MCP tools** and **8 agent routes** (under `/agent/v1/*`)
 - **169 restriction enzymes** (`RESTRICTION_ENZYMES` in `biosuite/core/utils.py`)
-- **50,130 lines** of Python across 123 modules in `biosuite/`
-- **499 test files**; the run recorded under Current Status is the authoritative figure
+- **50,697 lines** of Python across 123 modules in `biosuite/`
+- **502 test files**; the run recorded under Current Status is the authoritative figure
 
 ## Architecture
 ```
@@ -22,7 +22,7 @@ biosuite/
 ├── mcp.py          # `python -m biosuite.mcp` entry point for the MCP stdio server
 ├── notebook/       # Jupyter magics + ipywidgets (optional IPython deps, guarded)
 └── plotting/       # 12 modules, matplotlib + plotly backends
-tests/              # 499 files
+tests/              # 502 files
 benchmarks/         # pytest-benchmark suite
 examples/           # 8 tutorial scripts + 5 notebooks
 docs/               # Sphinx
@@ -60,17 +60,17 @@ pytest tests/ --cov=biosuite     # coverage
 The API tests need `fastapi` + `httpx`; they read the key from `BIOSUITE_API_KEY`.
 
 ## Current Status
-- Version: **7.1.0**
-- Last verified release run: **10,811 passed, 17 skipped, 0 failed** on
-  Windows 10 / Python 3.13.3 (local release gate, four workers, coverage gate),
+- Version: **7.2.0**
+- Last verified release run: **10,872 passed, 24 skipped, 0 failed** on
+  Windows 10 / Python 3.10.22 (local release gate, four workers, coverage gate),
   with **100.00%** statement and branch coverage of `biosuite/`. CI runs the full
   suite on 3.10, 3.11 and 3.12 under Xvfb with Tk bindings installed.
-- Coverage totals: **24,349 statements** with 0 missed and **7,908 branches**
+- Coverage totals: **24,460 statements** with 0 missed and **7,952 branches**
   with 0 partial.
-- Source size at this head: **50,118 lines** across **123** Python modules in
-  `biosuite/`, with **499** test files under `tests/` (`find biosuite -name '*.py'`
+- Source size at this head: **50,697 lines** across **123** Python modules in
+  `biosuite/`, with **502** test files under `tests/` (`find biosuite -name '*.py'`
   and `find tests -name 'test_*.py'`).
-- The 17 skips are environment-dependent (optional scientific engines/extras and
+- The 24 skips are environment-dependent (optional scientific engines/extras and
   checks that need POSIX mode bits); they are reported by `pytest -rs` and are not
   failures. The local gate ran with Tk 8.6, so the GUI tests executed.
 - CI runs the same suite on 3.10/3.11/3.12 with Tk bindings installed, plus lint,

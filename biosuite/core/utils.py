@@ -285,7 +285,7 @@ _interrupted = False
 _interaction_counter = 0
 
 DEFAULT_CONFIG = {
-    "theme": "dark-green",
+    "theme": "dark",
     "default_dpi": 180,
     "save_format": "png",
     "interactive": False,
@@ -480,10 +480,11 @@ def prompt_api_key(service: str, description: str = "") -> Optional[str]:
         logger.info(f"  API key saved for {service}.")
     return key
 
-#: Theme names `set_theme` knows: the two dark palettes the GUI offers plus the
-#: three the CLI's theme menu writes into the config.
+#: Theme names `set_theme` knows: the GUI's dark palettes (the neutral default
+#: plus the two optional cyber themes) and the reworked light theme.  The CLI's
+#: theme command accepts exactly these names.
 DARK_THEMES = ('dark', 'dark-green', 'dark-purple')
-LIGHT_THEMES = ('light', 'light-blue')
+LIGHT_THEMES = ('light',)
 KNOWN_THEMES = frozenset(DARK_THEMES + LIGHT_THEMES)
 
 

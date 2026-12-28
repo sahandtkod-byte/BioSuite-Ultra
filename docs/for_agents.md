@@ -17,7 +17,7 @@ Ultra locally. Everything here works offline; the tool never phones home.
 - Python: `from biosuite.capabilities.catalog import list_capabilities` and
   `from biosuite.capabilities.discovery import discover_availability`. The
   manifest lives in `biosuite.capabilities.manifest.manifest_json`.
-- Scope note (7.1.0): every one of the 341 catalogued ids has an agent descriptor
+- Scope note (since 7.1.0): every one of the 341 catalogued ids has an agent descriptor
   in `biosuite.capabilities.agent_schemas` (a generated sidecar, checked into the
   package and re-derived by the test suite) with its JSON Schema, safety class,
   invocation mode and `path_modes` (the reviewed input/output and file/directory

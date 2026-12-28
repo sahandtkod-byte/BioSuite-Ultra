@@ -417,6 +417,16 @@ def search_ncbi(query: str, database: str = 'nucleotide', max_results: int = 10,
     Includes retry logic, caching, and rate limiting.  Entrez is asked for the
     contact address it requests: *email*, else the configured one, else the prompt.
     An empty or blank query is refused by name instead of being sent to Entrez.
+
+    Args:
+        query: Entrez search term; blank queries are refused with an error result.
+        database: Entrez database name (``nucleotide``, ``protein``, ``pubmed`` ...).
+        max_results: maximum number of records to return (at least 1).
+        email: contact address sent to Entrez; defaults to the configured one.
+
+    Returns:
+        DBResult: ``records`` holds the matching entries; ``error`` is set when
+        urllib is unavailable, the query is blank or the request fails.
     """
     if not HAS_URLLIB:
         return DBResult(source='ncbi', query=query, error="urllib not available")
@@ -514,6 +524,13 @@ def fetch_ncbi_sequence(accession: str, database: str = 'nucleotide') -> DBResul
     """Fetch a sequence record from NCBI by accession number.
 
     Includes retry, rate limiting, and timeout handling.
+
+    Args:
+        accession: NCBI accession number (for example ``NM_000546``).
+        database: Entrez database the accession belongs to (default ``nucleotide``).
+
+    Returns:
+        DBResult: ``records`` holds the parsed record; ``error`` is set on failure.
     """
     if not HAS_URLLIB:
         return DBResult(source='ncbi', query=accession, error="urllib not available")
@@ -570,6 +587,13 @@ def search_uniprot(query: str, max_results: int = 10) -> DBResult:
 
     Free API: https://www.uniprot.org/help/api
     No API key required. Includes retry, caching, and rate limiting.
+
+    Args:
+        query: UniProt search query (for example ``p53 human``).
+        max_results: maximum number of records to return (at least 1).
+
+    Returns:
+        DBResult: ``records`` holds the matching entries; ``error`` is set on failure.
     """
     if not HAS_URLLIB:
         return DBResult(source='uniprot', query=query, error="urllib not available")
@@ -623,6 +647,12 @@ def fetch_uniprot(accession: str) -> DBResult:
 
     Includes retry, caching, and rate limiting.  *accession* is one path segment
     (`P04637`, `P04637-2`); a value carrying a '/' or a '?' is refused.
+
+    Args:
+        accession: UniProt accession, optionally with an isoform suffix.
+
+    Returns:
+        DBResult: ``records`` holds the entry; ``error`` is set on failure.
     """
     if not HAS_URLLIB:
         return DBResult(source='uniprot', query=accession, error="urllib not available")
@@ -677,6 +707,13 @@ def search_pdb(query: str, max_results: int = 10) -> DBResult:
 
     Free API: https://search.rcsb.org/
     No API key required. Includes retry, caching, and rate limiting.
+
+    Args:
+        query: RCSB PDB search query (for example ``hemoglobin``).
+        max_results: maximum number of structures to return (at least 1).
+
+    Returns:
+        DBResult: ``records`` holds the matching structures; ``error`` is set on failure.
     """
     if not HAS_URLLIB:
         return DBResult(source='pdb', query=query, error="urllib not available")
@@ -745,6 +782,14 @@ def search_kegg(query: str, database: str = 'pathway', max_results: int = 10) ->
     *database* names the collection (`pathway`, `compound`, `gene`, …) and is one
     path segment; *query* is the search term, spaces included, and reaches the URL
     percent-encoded.  Both are checked, and `max_results` must be at least 1.
+
+    Args:
+        query: KEGG search term.
+        database: KEGG collection name (``pathway``, ``compound``, ``gene`` ...).
+        max_results: maximum number of hits to return (at least 1).
+
+    Returns:
+        DBResult: ``records`` holds the matching entries; ``error`` is set on failure.
     """
     if not HAS_URLLIB:
         return DBResult(source='kegg', query=query, error="urllib not available")
@@ -810,6 +855,12 @@ def fetch_kegg_pathway(pathway_id: str) -> DBResult:
 
     Includes retry, caching, and rate limiting.  *pathway_id* is one path segment
     — `hsa00010` or `path:hsa00010` — so it cannot name a second segment.
+
+    Args:
+        pathway_id: KEGG pathway identifier, with or without the ``path:`` prefix.
+
+    Returns:
+        DBResult: ``records`` holds the pathway entry; ``error`` is set on failure.
     """
     if not HAS_URLLIB:
         return DBResult(source='kegg', query=pathway_id, error="urllib not available")
@@ -858,6 +909,13 @@ def search_ensembl(query: str, species: str = 'human') -> DBResult:
     No API key required. Includes retry, caching, and rate limiting.  Both halves
     of ``/lookup/symbol/<species>/<symbol>`` are checked as single path segments,
     so ``species='mus musculus'`` is refused instead of asking for a 404.
+
+    Args:
+        query: gene symbol to look up (for example ``TP53``).
+        species: Ensembl species name without spaces (for example ``human``).
+
+    Returns:
+        DBResult: ``records`` holds the gene record; ``error`` is set on failure.
     """
     if not HAS_URLLIB:
         return DBResult(source='ensembl', query=query, error="urllib not available")
@@ -920,7 +978,11 @@ def invalidate_cache(service: Optional[str] = None) -> None:
 
 
 def cache_info() -> Dict[str, int]:
-    """Return cache statistics: number of entries per service."""
+    """Return cache statistics: number of entries per service.
+
+    Returns:
+        dict: service name (``ncbi``, ``uniprot`` ...) mapped to its entry count.
+    """
     info = {}
     with _cache._lock:
         for key in list(_cache._store.keys()):
@@ -997,6 +1059,15 @@ def format_search_results(results: Any, source: Optional[str] = None) -> str:
     Handing over a single result *and* a source used to crash on the membership
     test — ``TypeError: argument of type 'DBResult' is not iterable`` — because
     the source branch was tried first whatever the object was.
+
+    Args:
+        results: one DBResult, or a ``{service: DBResult}`` dict as returned by
+            :func:`search_all`.
+        source: optional service name selecting one entry of a dict.
+
+    Returns:
+        str: human-readable report; empty results and errors are named, not
+        silently skipped.
     """
     if isinstance(results, DBResult):
         return _format_single(results)

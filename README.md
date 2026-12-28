@@ -11,7 +11,7 @@ for humans and AI agents**. The same functions power a Python library, CLI, desk
 API and an MCP agent gateway — so an analysis you explore by hand becomes a script, a service
 or an agent tool call without a rewrite.
 
-It ships 47 analysis modules, a 105-function plotting library, molecular cloning with 169
+It ships 47 analysis modules, a 106-function plotting library, molecular cloning with 169
 restriction enzymes, and reproducible workflows. The base install runs offline; external
 engines and network access are opt-in.
 
@@ -72,7 +72,7 @@ see [Scientific scope and limitations](#scientific-scope-and-limitations).
 | Metabolism | Metabolic modelling, metabolomics, pathway visualisation |
 | Machine learning | Feature construction and model training helpers for biological data (`bio_ml`) |
 | Molecular cloning | Restriction digestion with 169 enzymes, PCR simulation, plasmid maps, virtual gel electrophoresis |
-| Visualisation | 12 plotting modules, 105 public plotting functions, 40 plot types in the GUI catalogue; matplotlib and Plotly back ends |
+| Visualisation | 12 plotting modules, 106 public plotting functions, 40 plot types in the GUI catalogue; matplotlib and Plotly back ends |
 | Workflows | Declarative pipelines, batch processing across samples, report generation |
 | Provenance | Parameter/input capture and audit records for reproducible runs |
 | Databases | NCBI/Ensembl-style lookups and a local GO browser |
@@ -183,8 +183,9 @@ biosuite --version
 ```
 
 Available subcommands: `api`, `blast`, `crispr`, `digest`, `doctor`, `epitope`, `gc`, `gui`, `gwas`,
-`hwe`, `manhattan`, `manifest`, `nw`, `pca`, `primers`, `revcomp`, `stats`, `sw`, `theme`,
-`translate`, `volcano`.
+`hwe`, `manhattan`, `manifest`, `nw`, `pca`, `primers`, `revcomp`, `search`, `stats`, `sw`, `theme`,
+`translate`, `volcano`. The agent gateway adds `tools`, `invoke` and `mcp` (see
+[Agent gateway](#agent-gateway-mcp-and-rest)).
 
 Tabular command inputs:
 
@@ -205,12 +206,21 @@ python run.py --gui    # from a source checkout
 
 A CustomTkinter application organised into 11 tabs (sequence analysis, transcriptomics,
 genomics, visualisation, cloning, metabolomics, survival, databases, workflow, advanced, help),
-with a plot catalogue of 40 chart types and three colour themes.
+with a plot catalogue of 40 chart types and four colour themes: **Dark** (default) and **Light**,
+plus the optional **Green Cyber** and **Purple Cyber** themes.
 
 Launching `biosuite` or `python run.py` without arguments is GUI-first on an interactive
 terminal; if Tk or a display is unavailable it falls back to a plain, no-colour menu.
 `biosuite --cli` (or `python run.py --cli`) forces that menu, and
 `BIOSUITE_FORCE_COLOR=1` opts Windows back into ANSI colours.
+
+**See it in action**
+
+| Dark theme (default) | Light theme |
+|---|---|
+| ![Plots Gallery in the dark theme](docs/images/gui-plots-dark.png) | ![Plots Gallery in the light theme](docs/images/gui-plots-light.png) |
+
+![Sequence Analysis tab with input and results cards](docs/images/gui-sequence-dark.png)
 
 ### REST API
 
@@ -353,7 +363,7 @@ biosuite/
 │   ├── sequence, alignment, msa, phylogeny, blast, crispr, cloning, ...
 │   ├── provenance.py        run-level audit records
 │   └── workflow/            pipeline.py, batch.py, report.py
-├── plotting/    12 modules, 105 public plotting functions (matplotlib + Plotly)
+├── plotting/    12 modules, 106 public plotting functions (matplotlib + Plotly)
 ├── cli/         menu.py — interactive menu and subcommand dispatch
 ├── gui/         CustomTkinter application: main_window.py, themes.py, tabs/ (11)
 ├── api/         FastAPI app, auth.py, security.py, server.py
@@ -430,17 +440,17 @@ end-to-end execution of every shipped notebook and a Windows import/path smoke r
 list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `security`, `lint`,
 `build`, `manifest`, `notebooks` and `windows-smoke`.
 
-| Check | Result in the verified v7.1.0 release run |
+| Check | Result in the verified v7.2.0 release run |
 |---|---|
-| Tests — Windows 10, Python 3.13.3 (local release gate, 4 workers) | 10,811 passed, 17 skipped, 0 failed. CI runs the full suite on 3.10, 3.11 and 3.12 under Xvfb; the local gate ran with Tk 8.6, so the GUI tests executed |
-| Statement and branch coverage of `biosuite/` | 100.00% — 24,349 statements, 7,908 branches, nothing partial |
+| Tests — Windows 10, Python 3.10.22 (local release gate, 4 workers) | 10,872 passed, 24 skipped, 0 failed. CI runs the full suite on 3.10, 3.11 and 3.12 under Xvfb; the local gate ran with Tk 8.6, so the GUI tests executed |
+| Statement and branch coverage of `biosuite/` | 100.00% — 24,460 statements, 7,952 branches, nothing partial |
 | Security regression suite (both `security` job lists) | 259 tests — 83 collected from `tests/api/test_api_security_regression.py`, `test_api_auth_security.py`, `test_api_startup_security.py`, `tests/cli/test_cli_safety.py`, `tests/core/test_temp_file_safety.py` and 176 from `tests/core/test_input_validation.py`, `test_popgen_precision.py`, `test_alignment_ordering.py`, `test_reproducibility.py`, `test_logging.py`, `tests/test_documentation_accuracy.py` |
 | Ruff (`E9,F,B` as a hard gate) | passed |
 | Package build (`build` + `twine check`) | passed |
 | Packaged manifest | byte-identical; 341 capabilities |
 | Notebook examples | all five execute end to end |
 
-The 17 skips are environment-dependent: optional scientific engines/extras and checks
+The 24 skips are environment-dependent: optional scientific engines/extras and checks
 that need POSIX mode bits; `pytest -rs` reports each one. The figures above are the
 measured totals of this tree's final gate run (Windows 10, Python 3.13.3, four workers,
 Tk 8.6); counts differ by interpreter and by which optional engines are installed.
@@ -485,7 +495,7 @@ No part of this project is validated for clinical or diagnostic use.
 
 ## Project status
 
-The current version is **7.1.0**; see [CHANGELOG.md](CHANGELOG.md) for the full list of
+The current version is **7.2.0**; see [CHANGELOG.md](CHANGELOG.md) for the full list of
 changes in this release.
 
 ---
@@ -529,7 +539,7 @@ If you use BioSuite Ultra in your research, please cite it using the metadata in
   author  = {Sahand Touri},
   title   = {BioSuite Ultra: Comprehensive Open-Source Bioinformatics Platform},
   year    = {2026},
-  version = {7.1.0},
+  version = {7.2.0},
   doi     = {10.5281/zenodo.24949509},
   url     = {https://github.com/sahandtkod-byte/BioSuite-Ultra}
 }

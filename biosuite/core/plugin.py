@@ -126,7 +126,8 @@ class BioSuitePlugin(ABC):
     2. Implement all required methods
     3. Register via entry_points in your package's pyproject.toml
 
-    Example:
+    Example::
+
         from biosuite.core.plugin import BioSuitePlugin
 
         class MyPlugin(BioSuitePlugin):

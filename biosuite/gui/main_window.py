@@ -40,6 +40,7 @@ from .themes import (
     FONT_FAMILY,
     FONT_HEADING,
     FONT_SMALL,
+    FONT_SUBHEADING,
     PLOT_FUNCS,
     THEMES,
 )
@@ -74,9 +75,9 @@ class BioSuiteApp(
     def __init__(self):
         super().__init__()
 
-        saved_theme = config.get('theme', 'dark-green')
+        saved_theme = config.get('theme', 'dark')
         if saved_theme not in THEMES:
-            saved_theme = 'dark-green'
+            saved_theme = 'dark'
         self.current_theme_key = saved_theme
         self.T = THEMES[self.current_theme_key]
 
@@ -470,7 +471,7 @@ class BioSuiteApp(
                 self._show_plot_static(win, fig)
 
             hint = ctk.CTkLabel(
-                win, text="Toolbar: 🏠 reset  ·  ←→ history  ·  🔍 zoom  ·  ✋ pan  ·  💾 save  ·  Esc/Ctrl+W close",
+                win, text="Toolbar: reset  ·  ←→ history  ·  zoom  ·  pan  ·  save  ·  Esc/Ctrl+W close",
                 font=FONT_SMALL, text_color=T.get('text_muted', '#3d6b4a'))
             hint.pack(side='bottom', pady=(0, 6))
 
@@ -585,20 +586,22 @@ class BioSuiteApp(
 
         ctk.CTkFrame(self.sidebar_scroll, height=1, fg_color=T['border']).pack(fill='x', padx=10, pady=(8, 6))
 
-        self.sidebar_search = ctk.CTkEntry(self.sidebar_scroll,
-                                           placeholder_text="Find a module…")
+        self.sidebar_search = self._input_entry(self.sidebar_scroll, "Find a module…",
+                                                height=34)
         self.sidebar_search.pack(fill='x', padx=10, pady=(0, 2))
         self.sidebar_search.bind('<KeyRelease>', self._on_module_search)
         self.sidebar_search.bind('<Return>', self._open_best_match)
         self._search_results = ctk.CTkFrame(self.sidebar_scroll, fg_color='transparent')
-        self._search_results.pack(fill='x', padx=8)
+        # Not packed here: an empty CTkFrame keeps its 200px default height and
+        # left a blank gap between the search box and the first category.  The
+        # frame is packed only while there are results to show.
         self._search_result_buttons = []
 
         self.sidebar_buttons = {}
 
         def _sidebar_category(title):
-            ctk.CTkLabel(self.sidebar_scroll, text=title, font=(FONT_FAMILY, 8, 'bold'),
-                        text_color=T['text_muted'], anchor='w').pack(fill='x', padx=10, pady=(6, 1))
+            ctk.CTkLabel(self.sidebar_scroll, text=title, font=(FONT_FAMILY, 10, 'bold'),
+                        text_color=T['text_muted'], anchor='w').pack(fill='x', padx=10, pady=(8, 2))
 
         FRAME_TIPS = {
             'plots': "40+ plot types: volcano, PCA, Manhattan, circos, UMAP...",
@@ -627,63 +630,63 @@ class BioSuiteApp(
             self._module_index.append((key, label, tip or ""))
 
         _sidebar_category("VISUALIZATION")
-        _sidebar_item('plots', '\U0001F4CA Plots Gallery')
+        _sidebar_item('plots', 'Plots Gallery')
 
         _sidebar_category("SEQUENCE & ALIGNMENT")
-        _sidebar_item('sequence', '\U0001F9EC Sequence Analysis')
-        _sidebar_item('alignment', '\U0001F504 Alignments')
-        _sidebar_item('phylogeny', '\U0001F333 Phylogenetics')
+        _sidebar_item('sequence', 'Sequence Analysis')
+        _sidebar_item('alignment', 'Alignments')
+        _sidebar_item('phylogeny', 'Phylogenetics')
 
         _sidebar_category("TRANSCRIPTOMICS")
-        _sidebar_item('expression', '\U0001F4C8 Expression Analysis')
-        _sidebar_item('trimming', '\u2702 Read Trimming')
-        _sidebar_item('quant', '\U0001F4CF RNA-seq Quantification')
+        _sidebar_item('expression', 'Expression Analysis')
+        _sidebar_item('trimming', 'Read Trimming')
+        _sidebar_item('quant', 'RNA-seq Quantification')
 
         _sidebar_category("GENOMICS & NGS")
-        _sidebar_item('ngs', '\U0001F500 Variant Calling / VCF')
-        _sidebar_item('assembly', '\U0001F9EA Genome Assembly')
+        _sidebar_item('ngs', 'Variant Calling / VCF')
+        _sidebar_item('assembly', 'Genome Assembly')
 
         _sidebar_category("SINGLE-CELL & PROTEINS")
-        _sidebar_item('singlecell', '\U0001F9EA Single-Cell RNA-seq')
-        _sidebar_item('structure', '\U0001F4A0 Protein Structure')
+        _sidebar_item('singlecell', 'Single-Cell RNA-seq')
+        _sidebar_item('structure', 'Protein Structure')
 
         _sidebar_category("SPECIALIZED")
-        _sidebar_item('metagenomics', '\U0001F30D Metagenomics')
-        _sidebar_item('crispr', '\U0001F52E CRISPR Design')
-        _sidebar_item('popgen', '\U0001F3AF Population Genetics')
-        _sidebar_item('ml', '\U0001F916 Machine Learning')
+        _sidebar_item('metagenomics', 'Metagenomics')
+        _sidebar_item('crispr', 'CRISPR Design')
+        _sidebar_item('popgen', 'Population Genetics')
+        _sidebar_item('ml', 'Machine Learning')
 
         _sidebar_category("SEQUENCE TOOLS")
-        _sidebar_item('orftools', '\U0001F9EC ORF / Primers / Enzymes')
-        _sidebar_item('databases', '\U0001F50D Database Search')
-        _sidebar_item('fileformats', '\U0001F4C4 File Formats')
+        _sidebar_item('orftools', 'ORF / Primers / Enzymes')
+        _sidebar_item('databases', 'Database Search')
+        _sidebar_item('fileformats', 'File Formats')
 
         _sidebar_category("ADVANCED VISUALIZATION")
-        _sidebar_item('upset', '\U0001F4CA UpSet Plots')
-        _sidebar_item('genomebrowser', '\U0001F4DC Genome Browser')
-        _sidebar_item('conservation', '\U0001F3B5 Sequence Logos')
-        _sidebar_item('syntenytabs', '\U0001F5FA Synteny Analysis')
-        _sidebar_item('interactive', '\U0001F5B1 Interactive Plots')
+        _sidebar_item('upset', 'UpSet Plots')
+        _sidebar_item('genomebrowser', 'Genome Browser')
+        _sidebar_item('conservation', 'Sequence Logos')
+        _sidebar_item('syntenytabs', 'Synteny Analysis')
+        _sidebar_item('interactive', 'Interactive Plots')
 
         _sidebar_category("WORKFLOW & DOMAIN")
-        _sidebar_item('pipeline', '\U0001F504 Pipeline Builder')
-        _sidebar_item('batch', '\U0001F4E6 Batch Processor')
-        _sidebar_item('gobrowser', '\U0001F3DB GO Browser')
-        _sidebar_item('pathway', '\U0001F9EC Pathway Visualization')
-        _sidebar_item('gwas', '\U0001F3AF GWAS Analysis')
-        _sidebar_item('epitope', '\U0001F9EC Epitope Prediction')
+        _sidebar_item('pipeline', 'Pipeline Builder')
+        _sidebar_item('batch', 'Batch Processor')
+        _sidebar_item('gobrowser', 'GO Browser')
+        _sidebar_item('pathway', 'Pathway Visualization')
+        _sidebar_item('gwas', 'GWAS Analysis')
+        _sidebar_item('epitope', 'Epitope Prediction')
 
         _sidebar_category("GENOMICS TOOLS")
-        _sidebar_item('16srna', '\U0001F9EA 16S rRNA Pipeline')
-        _sidebar_item('svcinv', '\U0001F500 SV / CNV Detection')
-        _sidebar_item('bigwig', '\U0001F4CA BigWig Reader')
+        _sidebar_item('16srna', '16S rRNA Pipeline')
+        _sidebar_item('svcinv', 'SV / CNV Detection')
+        _sidebar_item('bigwig', 'BigWig Reader')
 
         _sidebar_category("MOLECULAR CLONING")
-        _sidebar_item('cloning', '\U0001F9EA Cloning Toolkit')
+        _sidebar_item('cloning', 'Cloning Toolkit')
 
         _sidebar_category("ANALYSIS")
-        _sidebar_item('survival', '\U0001F4C8 Survival Analysis')
-        _sidebar_item('metabolomics', '\U0001F9EA Metabolomics')
+        _sidebar_item('survival', 'Survival Analysis')
+        _sidebar_item('metabolomics', 'Metabolomics')
 
         _sidebar_category("HELP & SETTINGS")
         _sidebar_item('apikey', 'API Keys Config')
@@ -691,11 +694,11 @@ class BioSuiteApp(
 
         ctk.CTkFrame(self.sidebar_scroll, height=1, fg_color=T['border']).pack(fill='x', padx=10, pady=(8, 4))
 
-        ctk.CTkLabel(self.sidebar_scroll, text="THEME", font=(FONT_FAMILY, 8, 'bold'),
+        ctk.CTkLabel(self.sidebar_scroll, text="THEME", font=(FONT_FAMILY, 10, 'bold'),
                       text_color=T['text_muted']).pack(anchor='w', padx=10, pady=(0, 4))
 
         self.theme_buttons = {}
-        for tkey, tlabel in [('dark-green', 'Green Cyber'), ('dark-purple', 'Purple Cyber'), ('light-blue', 'Light Blue')]:
+        for tkey, tlabel in [('dark', 'Dark'), ('light', 'Light'), ('dark-green', 'Green Cyber'), ('dark-purple', 'Purple Cyber')]:
             is_active = tkey == self.current_theme_key
             btn = ctk.CTkButton(self.sidebar_scroll, text=f"  {tlabel}", anchor='w',
                                 font=(FONT_FAMILY, 11), height=28, corner_radius=6,
@@ -708,7 +711,7 @@ class BioSuiteApp(
 
         version_frame = ctk.CTkFrame(self.sidebar, fg_color='transparent')
         version_frame.pack(side='bottom', fill='x', padx=18, pady=(0, 16))
-        ctk.CTkLabel(version_frame, text=f"v{__version__}", font=(FONT_FAMILY, 9),
+        ctk.CTkLabel(version_frame, text=f"v{__version__}", font=(FONT_FAMILY, 10),
                       text_color=T['text_muted']).pack(anchor='w')
         # Don't reset the frame the user is on during a theme rebuild —
         # only set the initial value at first launch.
@@ -722,6 +725,7 @@ class BioSuiteApp(
         for btn in self._search_result_buttons:
             btn.destroy()
         self._search_result_buttons = []
+        self._search_results.pack_forget()
         if not query:
             return
         scored = []
@@ -729,6 +733,10 @@ class BioSuiteApp(
             score = search_score(query, f"{label} {key} {tip}")
             if score > 0:
                 scored.append((score, key, label))
+        if not scored:
+            return
+        # Packed only while results exist, so the sidebar has no empty gap otherwise.
+        self._search_results.pack(fill='x', padx=8)
         scored.sort(key=lambda t: (-t[0], t[2].lower()))
         for _score, key, label in scored[:8]:
             btn = ctk.CTkButton(self._search_results, text=f"  {label}", anchor='w',
@@ -748,6 +756,25 @@ class BioSuiteApp(
 
     def _build_content(self):
         T = self.T
+        # The status strip is packed before the expanding content frame. Packed
+        # after it, the strip only received its 200px default width and the theme
+        # label collided with the status text instead of sitting at the right edge.
+        self.status_container = ctk.CTkFrame(self, fg_color=T['card'], height=30,
+                                             corner_radius=0)
+        self.status_container.pack(side='bottom', fill='x')
+        self.status_container.pack_propagate(False)
+        self.status_bar = ctk.CTkLabel(self.status_container, text="  Ready", anchor='w',
+                                       font=FONT_SMALL, fg_color='transparent',
+                                       text_color=T['text_dim'], height=30)
+        self.status_right = ctk.CTkLabel(
+            self.status_container,
+            text=f"theme: {T.get('name', self.current_theme_key)}  ",
+            anchor='e', font=FONT_SMALL, fg_color='transparent',
+            text_color=T['text_muted'], height=30)
+        # Right-hand label first: with the expanding status text packed first this
+        # label was squeezed down to a couple of characters.
+        self.status_right.pack(side='right', padx=(0, 8))
+        self.status_bar.pack(side='left', fill='x', expand=True)
         self.content = ctk.CTkFrame(self, fg_color=T['bg'], corner_radius=0)
         self.content.pack(side='right', fill='both', expand=True)
         self.frames = {}
@@ -789,20 +816,6 @@ class BioSuiteApp(
         self._build_cloning_frame()
         self._build_survival_frame()
         self._build_metabolomics_frame()
-        self.status_container = ctk.CTkFrame(self, fg_color=T['card'], height=30,
-                                             corner_radius=0)
-        self.status_container.pack(side='bottom', fill='x')
-        self.status_container.pack_propagate(False)
-        self.status_bar = ctk.CTkLabel(self.status_container, text="  Ready", anchor='w',
-                                       font=FONT_SMALL, fg_color='transparent',
-                                       text_color=T['text_dim'], height=30)
-        self.status_bar.pack(side='left', fill='x', expand=True)
-        self.status_right = ctk.CTkLabel(
-            self.status_container,
-            text=f"theme: {T.get('name', self.current_theme_key)}  ",
-            anchor='e', font=FONT_SMALL, fg_color='transparent',
-            text_color=T['text_muted'], height=30)
-        self.status_right.pack(side='right')
         self._set_status(f"BioSuite Ultra v{__version__} loaded successfully")
 
     def _set_status(self, text, elapsed=None):
@@ -859,12 +872,13 @@ class BioSuiteApp(
     def _save_figure_dialog(self, fig, default_name):
         path = filedialog.asksaveasfilename(
             defaultextension=".png", initialfile=f"{default_name}.png",
-            filetypes=[("PNG", "*.png"), ("PDF", "*.pdf"), ("SVG", "*.svg")],
+            filetypes=[("PNG", "*.png"), ("PDF", "*.pdf"), ("SVG", "*.svg"),
+                       ("TIFF", "*.tiff")],
             title="Save Figure As")
         if path:
             try:
-                fig.savefig(path, dpi=300, bbox_inches='tight',
-                            facecolor=fig.get_facecolor())
+                from ..plotting.plot_api import save_figure
+                save_figure(fig, path, dpi=300)
                 self._set_status(f"Figure saved: {path}")
             except Exception as e:
                 self._msg_error("Save Error", str(e))
@@ -1026,13 +1040,42 @@ class BioSuiteApp(
                       text_color=self.T['text']).pack(anchor='w', padx=4, pady=(4, 8))
 
     def _action_button(self, parent, text, command, color_key='accent', tip=None):
+        """Build a themed button.
+
+        ``color_key`` picks the visual weight so a card has one clear action:
+
+        * ``'accent'`` (default) - filled primary button (one per card)
+        * ``'secondary'`` - neutral outlined button for peer actions
+        * ``'ghost'`` - text-only button for low-stakes helpers
+        * ``'danger'`` - destructive action (Clear, Delete)
+        * ``'success'`` - positive confirmation (Save)
+
+        Any other value raises ``ValueError``: a mistyped variant should fail
+        while the tab is built, not paint an unreadable button.
+        """
         T = self.T
-        color = T.get(color_key, T['accent'])
-        hover = T.get(f'{color_key}_dim', color)
-        btn = ctk.CTkButton(parent, text=text, height=36, corner_radius=8,
-                             font=FONT_BUTTON, fg_color=color, hover_color=hover,
-                             text_color='#000000' if color_key == 'accent' else '#ffffff',
-                             command=command)
+        style = {'height': 36, 'corner_radius': 8, 'font': FONT_BUTTON, 'command': command}
+        if color_key in ('accent', 'primary', None):
+            style.update(fg_color=T['accent'], hover_color=T['accent_dim'],
+                         text_color=T['on_accent'])
+        elif color_key == 'secondary':
+            style.update(fg_color=T['card'], hover_color=T['card_hover'],
+                         border_width=1, border_color=T['border_light'],
+                         text_color=T['text'])
+        elif color_key == 'ghost':
+            style.update(fg_color='transparent', hover_color=T['card_hover'],
+                         border_width=0, text_color=T['text_dim'])
+        elif color_key == 'danger':
+            style.update(fg_color=T['danger'], hover_color=T['danger_dim'],
+                         text_color=T['on_danger'])
+        elif color_key == 'success':
+            style.update(fg_color=T['success'], hover_color=T['success_dim'],
+                         text_color=T['on_accent'])
+        else:
+            raise ValueError(
+                f"_action_button() got unknown variant {color_key!r}; use "
+                "'accent', 'secondary', 'ghost', 'danger' or 'success'")
+        btn = ctk.CTkButton(parent, text=text, **style)
         if tip:
             attach_tooltip(btn, tip, T)
         return btn
@@ -1040,10 +1083,27 @@ class BioSuiteApp(
     def _input_entry(self, parent, placeholder, **kwargs):
         T = self.T
         d = {'height': 36, 'font': (FONT_FAMILY, 12), 'corner_radius': 8, 'fg_color': T['input_bg'],
-                 'border_color': T['border'], 'text_color': T['text'],
+                 'border_width': 1, 'border_color': T['border'], 'text_color': T['text'],
                  'placeholder_text': placeholder, 'placeholder_text_color': T['text_muted']}
         d.update(kwargs)
-        return ctk.CTkEntry(parent, **d)
+        entry = ctk.CTkEntry(parent, **d)
+        # Neutral border at rest, accent ring only while the field has focus.
+        entry.bind('<FocusIn>', self._focus_ring(entry, T['border_focus']), add='+')
+        entry.bind('<FocusOut>', self._focus_ring(entry, T['border']), add='+')
+        return entry
+
+    @staticmethod
+    def _focus_ring(entry, colour):
+        """Return the binding callback that paints *entry*'s border *colour*.
+
+        The event argument is optional: Tk passes one when the event fires, but
+        the bound command can also be invoked without it (a live v7.2 session
+        logged "missing 1 required positional argument: 'e'"), and the border
+        colour must still be applied.
+        """
+        def paint(_event=None, widget=entry):
+            widget.configure(border_color=colour)
+        return paint
 
     def _text_box(self, parent, height=200, **kwargs):
         T = self.T
@@ -1054,7 +1114,7 @@ class BioSuiteApp(
 
     def _label(self, parent, text, style='body'):
         T = self.T
-        fonts = {'title': FONT_HEADING, 'sub': (FONT_FAMILY, 13, 'bold'), 'body': (FONT_FAMILY, 12),
+        fonts = {'title': FONT_HEADING, 'sub': FONT_SUBHEADING, 'body': FONT_BODY,
                  'small': FONT_SMALL, 'dim': FONT_SMALL}
         colors = {'title': T['text'], 'sub': T['text'], 'body': T['text'],
                    'small': T['text_dim'], 'dim': T['text_muted']}

@@ -95,12 +95,24 @@ pip install "biosuite-ultra[full]"      # all optional features
 | `twine: command not found` | Run `pip install twine` |
 
 ## Current Version
-**v7.1.0** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
+**v7.2.0** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
 
-7.1.0 adds the external agent gateway: MCP over stdio, the `/agent/v1` routes,
-CLI `tools`/`invoke`/`mcp`, and descriptors for all 341 catalogued
-capabilities. The 45 `/api/v1` operations, the capability manifest and every
-existing result are unchanged.
+7.2.0 reworks the desktop GUI themes and fixes several layout defects. The
+45 `/api/v1` operations, the agent gateway, the capability manifest and every
+existing scientific result are unchanged.
+
+### What's New in 7.2.0
+- Four GUI themes: **Dark** (default, neutral surfaces with a teal accent) and **Light**
+  (reworked with a light sidebar), plus the optional **Green Cyber** and **Purple Cyber**
+  palettes; `light-blue` is retired and a stored config naming it falls back to Dark
+- WCAG AA (4.5:1) contrast for every text token and its paired foreground token, enforced
+  by a test that recomputes the ratios for all four palettes
+- Button hierarchy: primary, secondary, ghost, danger and success variants; one filled
+  primary action per card, peer actions outlined, dialogs tokenised
+- Fixed: sidebar search left a 200px gap; the status strip was 200px wide and clipped the
+  theme label; the Sequence tab clipped its Copy button; plotting test config leak;
+  Windows symlink test skip; theme-switch test flakiness
+- README screenshots and a four-theme note in the getting-started guide
 
 ### What's New in 7.1.0
 - MCP server over stdio with twelve tools and three resources, optional token auth

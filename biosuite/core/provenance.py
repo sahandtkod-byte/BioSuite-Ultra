@@ -544,7 +544,8 @@ def _brief(value, limit):
 def tracked(tracker=None):
     """Decorator that automatically records function calls to a ProvenanceTracker.
 
-    Usage:
+    Usage::
+
         tracker = ProvenanceTracker("analysis.db")
 
         @tracked(tracker)          # called with the tracker

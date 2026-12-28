@@ -193,6 +193,34 @@ def test_symlink_staying_inside_the_root_still_works(tmp_path, monkeypatch):
     assert resolve_user_path("alias.fasta") == real.resolve()
 
 
+def test_a_target_that_resolves_outside_the_root_is_refused(tmp_path, monkeypatch):
+    """The final realpath check is exercised even where symlinks cannot be made.
+
+    On Windows without the symlink privilege the two symlink tests above skip,
+    which used to leave the defence-in-depth branch uncovered on those hosts.
+    Here the realpath of the resolved file is simulated as pointing outside the
+    data directory, the same shape a symlinked directory component produces.
+    """
+    monkeypatch.setenv("BIOSUITE_DATA_DIR", str(tmp_path))
+    (tmp_path / "inside.fasta").write_text(">s\nACGT\n")
+    outside = str(tmp_path.parent / "outside-target.txt")
+    real_realpath = os.path.realpath
+
+    def escaping_realpath(path, *args, **kwargs):
+        # Python 3.11+ pathlib resolves with ``os.path.realpath(..., strict=...)``,
+        # so the stand-in must forward the optional arguments.
+        if str(path).endswith("inside.fasta"):
+            return outside
+        return real_realpath(path, *args, **kwargs)
+
+    monkeypatch.setattr(os.path, "realpath", escaping_realpath)
+
+    with pytest.raises(HTTPException) as excinfo:
+        resolve_user_path("inside.fasta")
+    assert excinfo.value.status_code == 400
+    assert "inside the configured data directory" in excinfo.value.detail
+
+
 def test_untrusted_text_is_never_joined_into_a_path():
     """Structural guard for the CodeQL finding.
 

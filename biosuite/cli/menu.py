@@ -569,7 +569,7 @@ def _execute_command(cmd_name, args):
         # An inline copy of this used to call set_theme() and print, never writing
         # the config — so ``biosuite theme dark-purple`` was forgotten on the next
         # start while reporting success.
-        theme = args.theme_name if hasattr(args, 'theme_name') else 'dark-green'
+        theme = args.theme_name if hasattr(args, 'theme_name') else 'dark'
         return 0 if _change_theme(theme) else 2
 
     # Dynamic import and call
@@ -678,7 +678,7 @@ def _launch_api(port=8000):
 #: not one of its dark names as light, so without this list ``biosuite theme
 #: dark-greene`` silently switched the whole app to a light theme and reported
 #: success.
-THEME_CHOICES = {'1': 'dark-green', '2': 'dark-purple', '3': 'light-blue'}
+THEME_CHOICES = {'1': 'dark', '2': 'light', '3': 'dark-green', '4': 'dark-purple'}
 VALID_THEMES = tuple(dict.fromkeys(THEME_CHOICES.values()))
 
 
@@ -716,7 +716,14 @@ A sequence argument is a literal sequence, the path of a FASTA or plain-text
 file, or '-' to read the sequence from standard input.
 
 Available commands:
-  """ + ', '.join(sorted(COMMAND_REGISTRY.keys()))
+  """ + ', '.join(sorted(COMMAND_REGISTRY.keys())) + """
+
+Agent gateway commands (JSON arguments, see docs/mcp_quickstart.rst):
+  biosuite tools [query]            Search the capability catalog
+  biosuite tools describe <id>      Show one capability descriptor
+  biosuite invoke <id> [JSON|-]     Run a capability with JSON arguments
+  biosuite mcp                      Start the MCP server over stdio
+"""
     )
     parser.add_argument('command', nargs='?', default=None,
                         help='Command to execute (omit for interactive menu)')
@@ -731,7 +738,7 @@ Available commands:
     parser.add_argument('--port', type=int, default=8000,
                         help='Port for API server (default: 8000)')
     parser.add_argument('--theme', type=str, default=None,
-                        help='Theme: dark-green, dark-purple, light-blue')
+                        help='Theme: dark, light, dark-green, dark-purple')
     parser.add_argument('--version', action='version',
                         version=f'BioSuite Ultra {__version__}')
     return parser
@@ -1951,13 +1958,13 @@ def _handle_menu_choice(choice):
 
     # ── System (99) ──
     elif choice == '99':
-        print("  Themes: 1=Dark-Green  2=Dark-Purple  3=Light-Blue")
+        print("  Themes: 1=Dark  2=Light  3=Dark-Green  4=Dark-Purple")
         t = input("  Select: ").strip()
         tm = THEME_CHOICES.get(t)
         if tm:
             _change_theme(tm)
         else:
-            print(f"  Not a theme choice: {t!r}. Type 1, 2 or 3.")
+            print(f"  Not a theme choice: {t!r}. Type 1, 2, 3 or 4.")
 
     # ── Genomics Tools (a, b, c) ──
     elif choice == 'a':

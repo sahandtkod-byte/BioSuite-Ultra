@@ -1,7 +1,7 @@
 Getting Started
 ===============
 
-This guide will help you get started with BioSuite Ultra v7.1.0.
+This guide will help you get started with BioSuite Ultra v7.2.0.
 
 Installation
 ------------
@@ -46,6 +46,11 @@ Launch the modern graphical interface:
 .. code-block:: bash
 
    python run.py --gui
+
+The GUI ships four themes: **Dark** (default) and **Light**, plus the optional
+**Green Cyber** and **Purple Cyber** palettes. Switch between them from the
+THEME section at the bottom of the sidebar, or from the command line with
+``biosuite theme <name>``.
 
 REST API
 ~~~~~~~~

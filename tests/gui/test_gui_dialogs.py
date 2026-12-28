@@ -220,7 +220,8 @@ def test_an_error_dialog_writes_its_button_in_a_light_ink(dialog):
     info = dialog(BioMessageDialog, message=SHORT, msg_type="info")
 
     assert (_button(info, "OK").cget("text_color"),
-            _button(error, "OK").cget("text_color")) == ("#000000", "#ffffff")
+            _button(error, "OK").cget("text_color")) == (PURPLE["on_accent"],
+                                                         PURPLE["on_danger"])
 
 
 def test_ok_is_the_only_answer_a_message_dialog_gives(dialog):

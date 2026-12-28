@@ -1,5 +1,87 @@
 # Changelog
 
+## [7.2.0] - 2026-12-28
+
+GUI theme rework and layout fixes. Four themes (Dark, Light, Green Cyber,
+Purple Cyber), a clearer button hierarchy, and fixes for the sidebar search gap,
+the status strip width and the clipped Sequence button row. The 45 `/api/v1`
+operations, the capability manifest and every existing result are unchanged.
+
+### Added
+
+- **`save_figure(fig, path, *, dpi=None, fmt=None)`** in
+  `biosuite.plotting.plot_api` — one export path for matplotlib and Plotly
+  figures: the extension (or `fmt=`) picks PNG, PDF, SVG or TIFF, plus HTML for
+  Plotly. Interactive figures export statically through the optional `kaleido`
+  package (`pip install "biosuite-ultra[export]"`), with an actionable error
+  naming the extra when it is missing. `output_html="plot.pdf"` / `".svg"` now
+  produce that format instead of `plot.pdf.png`, and the GUI save dialog offers
+  TIFF alongside PNG, PDF and SVG.
+
+### Changed
+
+- **GUI themes reworked.** Four palettes ship: `dark` (new default: neutral
+  surfaces with a teal accent) and `light` (reworked: light sidebar, neutral
+  borders, teal accent), with `dark-green` and `dark-purple` kept as the
+  optional Green Cyber and Purple Cyber themes. `light-blue` is retired; a
+  stored config that still names it falls back to the default theme. Every text
+  token and its paired foreground token meet WCAG AA (4.5:1) on its surface,
+  enforced by `tests/gui/test_gui_themes.py`.
+- **Button hierarchy and dialogs.** `_action_button` supports primary,
+  secondary, ghost, danger and success variants; each card has one filled
+  primary action and peer actions are outlined. New palette tokens
+  `on_accent`, `on_danger`, `danger_dim`, `success_dim`, `warning`, `info` and
+  `border_focus`; dialogs use them instead of hard-coded colours.
+- **Sidebar, status bar and typography.** Sidebar labels are plain text (the
+  window title follows), section labels are 10pt, the font scale is
+  11/12/14/18/24, inputs get a neutral border with an accent focus ring, and
+  the status bar shows the active theme at the right edge.
+- **README and CLI help.** GUI screenshots added under "See it in action";
+  `biosuite --help` now lists the agent gateway commands (`tools`, `invoke`,
+  `mcp`), the README subcommand list includes `search`, and stale figures
+  (skip count, source size, citation date) were refreshed.
+- **API reference covers every public module.** `docs/api/index.rst` now lists
+  all 44 `biosuite.core` modules, the three `core.workflow` modules and all 12
+  plotting modules (60 `automodule` entries, was 15), with ten runnable quick
+  examples and docstring gaps filled in the ten priority modules (cloning,
+  CRISPR, databases, single-cell, NGS).  Sphinx builds with zero warnings:
+  `napoleon_use_ivar` stops duplicate dataclass attribute entries, `docs/_static`
+  exists, and malformed docstring markup in cloning, popgen, expression,
+  md_simulation, plugin, provenance and workflow.batch was corrected.
+
+### Fixed
+
+- **Pairwise alignment memory reduced ~16x.** `needleman_wunsch` and
+  `smith_waterman` keep two rolling score rows and a one-byte traceback matrix
+  instead of two full int64 matrices: a 15,000 x 15,000 pair peaks at ~216 MiB
+  instead of ~3.4 GiB (measured with tracemalloc, 3.4 s / 4.6 s on the release
+  machine). Outputs stay byte-identical to the full-matrix implementation on
+  randomised, gapped and tie-heavy inputs, and a regression test guards the
+  memory bound.
+- **Sidebar search left a 200px gap.** The empty results frame was always
+  packed and kept CTkFrame's default height; it is now packed only while a
+  query has matches.
+- **Status bar theme label was clipped.** The theme label is packed before the
+  expanding status text and the strip is packed before the content frame, so
+  both labels keep their full width.
+- **Sequence tab clipped its Copy button.** The four analysis buttons use an
+  equal-width grid and Copy sits on its own row.
+- **Plotting test config leak.** Three plotting test fixtures popped
+  `config['quiet']` in teardown even when the key was absent, removing the
+  default for later tests in the same worker; `export_all_to_folder` now
+  restores the exact prior state and a regression test covers it.
+- **Sandbox symlink test on Windows.** Skips when the host cannot create
+  symlinks (WinError 1314) instead of failing.
+- **Theme switch test flakiness.** The test locates its zero-delay rebuild
+  callback in the queue rather than assuming it is first.
+- **Path-resolver escape branch covered on Windows.** The symlink-escape guard
+  in `resolve_user_path` is now also tested by simulating the escaping realpath,
+  so the 100% branch-coverage gate holds on hosts that cannot create symlinks.
+- **Input focus-ring callbacks tolerate a missing event.** A live session logged
+  `TypeError: ... missing 1 required positional argument: 'e'` when Tk invoked
+  the bound command without the event object; `_focus_ring` now takes the event
+  optionally and a regression test covers both call shapes.
+
 ## [7.1.0] - 2026-12-07
 
 External Agent Gateway. Existing scientific results, the 45 `/api/v1`

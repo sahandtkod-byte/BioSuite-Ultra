@@ -36,8 +36,8 @@ keywords:
   - single-cell
   - scientific-computing
 license: MIT
-version: 7.1.0
-date-released: "2026-12-07"
+version: 7.2.0
+date-released: "2026-12-28"
 preferred-citation:
   type: software
   title: "BioSuite Ultra: Comprehensive Open-Source Bioinformatics Platform"
@@ -45,6 +45,6 @@ preferred-citation:
     - family-names: Touri
       given-names: Sahand
   year: 2026
-  version: 7.1.0
+  version: 7.2.0
   doi: "10.5281/zenodo.24949509"
   url: "https://github.com/sahandtkod-byte/BioSuite-Ultra"

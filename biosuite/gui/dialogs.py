@@ -82,7 +82,8 @@ class BioMessageDialog(_BaseDialog):
         top.pack(fill='x', pady=(0, 16))
 
         icons = {'info': '\u2139', 'warning': '\u26A0', 'error': '\u2716', 'success': '\u2714'}
-        colors = {'info': T['accent'], 'warning': '#f59e0b', 'error': T['danger'], 'success': T['success']}
+        colors = {'info': T['accent'], 'warning': T['warning'], 'error': T['danger'],
+                  'success': T['success']}
         icon = icons.get(msg_type, '\u2139')
         color = colors.get(msg_type, T['accent'])
 
@@ -93,10 +94,12 @@ class BioMessageDialog(_BaseDialog):
 
         btn_row = ctk.CTkFrame(self._body, fg_color='transparent')
         btn_row.pack(fill='x')
+        is_error = msg_type == 'error'
         ctk.CTkButton(btn_row, text="OK", width=100, height=36, corner_radius=8,
-                       font=FONT_BUTTON, fg_color=T['accent'],
-                       text_color='#000000' if msg_type != 'error' else '#ffffff',
-                       hover_color=T['accent_dim'],
+                       font=FONT_BUTTON,
+                       fg_color=T['danger'] if is_error else T['accent'],
+                       text_color=T['on_danger'] if is_error else T['on_accent'],
+                       hover_color=T['danger_dim'] if is_error else T['accent_dim'],
                        command=self._on_ok).pack(anchor='e')
         self.bind('<Return>', lambda e: self._on_ok())
         self._fit_to_content(440, h)
@@ -128,12 +131,12 @@ class BioConfirmDialog(_BaseDialog):
         btn_row = ctk.CTkFrame(self._body, fg_color='transparent')
         btn_row.pack(fill='x')
         ctk.CTkButton(btn_row, text="Cancel", width=90, height=36, corner_radius=8,
-                       font=FONT_BUTTON, fg_color=T['border_light'],
-                       text_color=T['text'], hover_color=T['border'],
+                       font=FONT_BUTTON, fg_color=T['card'], hover_color=T['card_hover'],
+                       border_width=1, border_color=T['border_light'], text_color=T['text'],
                        command=self._on_no).pack(side='right', padx=(8, 0))
         ctk.CTkButton(btn_row, text="Yes", width=90, height=36, corner_radius=8,
                        font=FONT_BUTTON, fg_color=T['accent'],
-                       text_color='#000000', hover_color=T['accent_dim'],
+                       text_color=T['on_accent'], hover_color=T['accent_dim'],
                        command=self._on_yes).pack(side='right')
         self.bind('<Return>', lambda e: self._on_yes())
         self.bind('<Escape>', lambda e: self._on_no())
@@ -178,12 +181,12 @@ class BioInputDialog(_BaseDialog):
         btn_row = ctk.CTkFrame(self._body, fg_color='transparent')
         btn_row.pack(fill='x')
         ctk.CTkButton(btn_row, text="Cancel", width=90, height=36, corner_radius=8,
-                       font=FONT_BUTTON, fg_color=T['border_light'],
-                       text_color=T['text'], hover_color=T['border'],
+                       font=FONT_BUTTON, fg_color=T['card'], hover_color=T['card_hover'],
+                       border_width=1, border_color=T['border_light'], text_color=T['text'],
                        command=self._on_cancel).pack(side='right', padx=(8, 0))
         ctk.CTkButton(btn_row, text="OK", width=90, height=36, corner_radius=8,
                        font=FONT_BUTTON, fg_color=T['accent'],
-                       text_color='#000000', hover_color=T['accent_dim'],
+                       text_color=T['on_accent'], hover_color=T['accent_dim'],
                        command=self._on_ok).pack(side='right')
         self.bind('<Return>', lambda e: self._on_ok())
         self._fit_to_content(460, 230)
@@ -224,19 +227,19 @@ class BioFilePickerDialog(_BaseDialog):
                                     placeholder_text_color=T['text_muted'])
         self._entry.pack(side='left', fill='x', expand=True, padx=(0, 8))
         ctk.CTkButton(entry_row, text="Browse", width=80, height=36, corner_radius=8,
-                       font=FONT_BUTTON, fg_color=T['accent_dim'],
-                       text_color='#000000', hover_color=T['accent'],
+                       font=FONT_BUTTON, fg_color=T['card'], hover_color=T['card_hover'],
+                       border_width=1, border_color=T['border_light'], text_color=T['text'],
                        command=self._browse).pack(side='right')
 
         btn_row = ctk.CTkFrame(self._body, fg_color='transparent')
         btn_row.pack(fill='x')
         ctk.CTkButton(btn_row, text="Cancel", width=90, height=36, corner_radius=8,
-                       font=FONT_BUTTON, fg_color=T['border_light'],
-                       text_color=T['text'], hover_color=T['border'],
+                       font=FONT_BUTTON, fg_color=T['card'], hover_color=T['card_hover'],
+                       border_width=1, border_color=T['border_light'], text_color=T['text'],
                        command=self._on_cancel).pack(side='right', padx=(8, 0))
         ctk.CTkButton(btn_row, text="OK", width=90, height=36, corner_radius=8,
                        font=FONT_BUTTON, fg_color=T['accent'],
-                       text_color='#000000', hover_color=T['accent_dim'],
+                       text_color=T['on_accent'], hover_color=T['accent_dim'],
                        command=self._on_ok).pack(side='right')
         self.after(80, lambda: self._entry.focus_force())
         self._fit_to_content(500, 200)
@@ -295,12 +298,12 @@ class BioDropdownDialog(_BaseDialog):
         btn_row = ctk.CTkFrame(self._body, fg_color='transparent')
         btn_row.pack(fill='x')
         ctk.CTkButton(btn_row, text="Cancel", width=90, height=36, corner_radius=8,
-                       font=FONT_BUTTON, fg_color=T['border_light'],
-                       text_color=T['text'], hover_color=T['border'],
+                       font=FONT_BUTTON, fg_color=T['card'], hover_color=T['card_hover'],
+                       border_width=1, border_color=T['border_light'], text_color=T['text'],
                        command=self._on_cancel).pack(side='right', padx=(8, 0))
         ctk.CTkButton(btn_row, text="OK", width=90, height=36, corner_radius=8,
                        font=FONT_BUTTON, fg_color=T['accent'],
-                       text_color='#000000', hover_color=T['accent_dim'],
+                       text_color=T['on_accent'], hover_color=T['accent_dim'],
                        command=self._on_ok).pack(side='right')
         self.after(80, lambda: self._combo.focus_force())
         self._fit_to_content(440, 250)

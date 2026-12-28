@@ -71,7 +71,10 @@ def test_missing_file_and_directory_are_refused(root):
 def test_symlink_escaping_the_sandbox_is_refused(root, tmp_path_factory):
     outside = tmp_path_factory.mktemp("outside") / "secret.txt"
     outside.write_text("secret", encoding="utf-8")
-    os.symlink(outside, root / "link.txt")
+    try:
+        os.symlink(outside, root / "link.txt")
+    except OSError:                      # pragma: no cover - platform dependent
+        pytest.skip("symlinks unavailable")
     with pytest.raises(AgentError):
         sandbox.resolve_input_path("link.txt", "filepath")
 

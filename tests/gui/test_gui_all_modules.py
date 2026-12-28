@@ -37,9 +37,10 @@ class TestGUICoreStructure:
 
     def test_themes_defined(self):
         from biosuite.gui.main_window import THEMES
+        assert 'dark' in THEMES
+        assert 'light' in THEMES
         assert 'dark-green' in THEMES
         assert 'dark-purple' in THEMES
-        assert 'light-blue' in THEMES
 
     def test_plot_categories_complete(self):
         from biosuite.gui.main_window import PLOT_CATEGORIES

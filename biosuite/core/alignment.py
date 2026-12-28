@@ -2,9 +2,10 @@
 Pairwise sequence alignment algorithms.
 
 Implements Needleman-Wunsch (global alignment) and Smith-Waterman (local
-alignment) using vectorized numpy operations for the DP matrix fill step.
-The traceback remains sequential (inherently so), but the fill step achieves
-~5-10x speedup over pure Python nested loops for sequences >200bp.
+alignment) using vectorized numpy operations for the DP fill step.  Scores
+are kept in two rolling rows and the traceback direction in a one-byte
+matrix, so memory is one byte per cell instead of two full int64 matrices.
+The traceback remains sequential (inherently so).
 
 References:
     - Needleman & Wunsch (1970) J. Mol. Biol. 48(3):443-453
@@ -55,6 +56,10 @@ def _require_single_byte(seq: str, which: str) -> None:
             "replace it with '-' for an unknown position.")
 
 
+#: Traceback step codes stored one byte per DP cell.
+_DIAG, _UP, _LEFT, _STOP = 0, 1, 2, 3
+
+
 def needleman_wunsch(
     seq1: str,
     seq2: str,
@@ -68,8 +73,11 @@ def needleman_wunsch(
     sequences, inserting gaps as needed. Useful for comparing sequences
     of similar length and high similarity (e.g., orthologous genes).
 
-    The DP matrix is filled using vectorized numpy row operations,
-    and the alignment is reconstructed via standard traceback.
+    The scores are filled with vectorized numpy row operations over two
+    rolling rows, and each cell's traceback direction is stored in a one-byte
+    matrix.  Memory is one byte per cell plus O(len(seq2)) working rows: a
+    15 kb x 15 kb pair needs about 225 MiB instead of the ~3.4 GiB the two
+    full int64 matrices took.
 
     Args:
         seq1: First nucleotide or protein sequence.
@@ -87,19 +95,22 @@ def needleman_wunsch(
     _require_single_byte(seq1, "seq1")
     _require_single_byte(seq2, "seq2")
     n, m = len(seq1), len(seq2)
-    dp = np.zeros((n + 1, m + 1), dtype=np.int64)
-    dp[:, 0] = np.arange(n + 1) * gap
-    dp[0, :] = np.arange(m + 1) * gap
-    match_scores = _match_array(seq1, seq2, match, mismatch)
+    # The border of the grid is gap-only: row 0 walks left, column 0 walks up.
+    trace = np.full((n + 1, m + 1), _LEFT, dtype=np.uint8)
+    if n:
+        trace[1:, 0] = _UP
+    seq1_bytes = np.frombuffer(seq1.encode("utf-8"), dtype=np.uint8)
+    seq2_bytes = np.frombuffer(seq2.encode("utf-8"), dtype=np.uint8)
     cols = np.arange(m + 1, dtype=np.int64) * gap
+    prev = cols.copy()
+    row = np.empty(m + 1, dtype=np.int64)
     for i in range(1, n + 1):
         # Candidates that depend only on the *previous* row.
+        diag = prev[:m] + np.where(seq2_bytes == seq1_bytes[i - 1], match, mismatch)
+        up = prev[1:] + gap
         best = np.empty(m + 1, dtype=np.int64)
-        best[0] = dp[i - 1, 0] + gap
-        best[1:] = np.maximum(
-            dp[i - 1, :m] + match_scores[i - 1],   # diagonal (match/mismatch)
-            dp[i - 1, 1:] + gap,                   # vertical (gap in seq2)
-        )
+        best[0] = prev[0] + gap
+        best[1:] = np.maximum(diag, up)
         # The horizontal predecessor dp[i, j-1] + gap is an *intra-row*
         # dependency and cannot be read from the previous row.  For a linear
         # gap penalty the closed form of the recurrence
@@ -107,16 +118,26 @@ def needleman_wunsch(
         # is the max-plus prefix scan
         #     dp[i, j] = j*gap + max_{k<=j} (best[k] - k*gap),
         # which numpy evaluates exactly with a cumulative maximum.
-        dp[i, :] = cols + np.maximum.accumulate(best - cols)
+        np.add(cols, np.maximum.accumulate(best - cols), out=row)
+        if m:
+            # Same priority the scalar traceback always used: diagonal first,
+            # then up, then left.
+            is_diag = row[1:] == diag
+            is_up = ~is_diag & (row[1:] == up)
+            trace[i, 1:] = np.where(is_diag, _DIAG, np.where(is_up, _UP, _LEFT))
+        trace[i, 0] = _UP
+        prev, row = row, prev
+    score = int(prev[m])
     # Traceback
     align1, align2 = [], []
     i, j = n, m
     while i > 0 or j > 0:
-        if i > 0 and j > 0 and dp[i][j] == dp[i - 1][j - 1] + (match if seq1[i - 1] == seq2[j - 1] else mismatch):
+        step = trace[i, j]
+        if step == _DIAG:
             align1.append(seq1[i - 1])
             align2.append(seq2[j - 1])
             i -= 1; j -= 1
-        elif i > 0 and dp[i][j] == dp[i - 1][j] + gap:
+        elif step == _UP:
             align1.append(seq1[i - 1])
             align2.append('-')
             i -= 1
@@ -124,7 +145,7 @@ def needleman_wunsch(
             align1.append('-')
             align2.append(seq2[j - 1])
             j -= 1
-    return ''.join(reversed(align1)), ''.join(reversed(align2)), int(dp[n][m])
+    return ''.join(reversed(align1)), ''.join(reversed(align2)), score
 
 
 def smith_waterman(
@@ -141,7 +162,8 @@ def smith_waterman(
     finding conserved domains or motifs within longer sequences.
 
     Unlike Needleman-Wunsch, cells in the DP matrix can be reset to 0,
-    preventing negative scores from propagating.
+    preventing negative scores from propagating.  Like the global aligner it
+    keeps only two rolling score rows plus a one-byte traceback matrix.
 
     Args:
         seq1: First nucleotide or protein sequence.
@@ -159,38 +181,47 @@ def smith_waterman(
     _require_single_byte(seq1, "seq1")
     _require_single_byte(seq2, "seq2")
     n, m = len(seq1), len(seq2)
-    dp = np.zeros((n + 1, m + 1), dtype=np.int64)
+    # 0 is also _DIAG, which is harmless: zero cells are stored as _STOP and
+    # cells on row/column 0 are never read by the traceback.
+    trace = np.zeros((n + 1, m + 1), dtype=np.uint8)
+    seq1_bytes = np.frombuffer(seq1.encode("utf-8"), dtype=np.uint8)
+    seq2_bytes = np.frombuffer(seq2.encode("utf-8"), dtype=np.uint8)
+    cols = np.arange(m + 1, dtype=np.int64) * gap
+    prev = np.zeros(m + 1, dtype=np.int64)
+    row = np.empty(m + 1, dtype=np.int64)
     max_score = 0
     max_pos = (0, 0)
-    match_scores = _match_array(seq1, seq2, match, mismatch)
-    cols = np.arange(m + 1, dtype=np.int64) * gap
     for i in range(1, n + 1):
+        diag = prev[:m] + np.where(seq2_bytes == seq1_bytes[i - 1], match, mismatch)
+        up = prev[1:] + gap
         best = np.zeros(m + 1, dtype=np.int64)
-        best[1:] = np.maximum(
-            0,
-            np.maximum(
-                dp[i - 1, :m] + match_scores[i - 1],   # diagonal
-                dp[i - 1, 1:] + gap,                   # vertical
-            ),
-        )
+        best[1:] = np.maximum(0, np.maximum(diag, up))
         # Same max-plus prefix scan as in needleman_wunsch; the local
         # zero-floor is preserved because every ``best`` entry is >= 0 and
         # the k == j term of the scan is ``best[j]``.
-        row = cols + np.maximum.accumulate(best - cols)
-        dp[i, :] = row
-        row_max = np.max(row[1:]) if m else 0
+        np.add(cols, np.maximum.accumulate(best - cols), out=row)
+        row_max = int(np.max(row[1:])) if m else 0
+        if m:
+            is_diag = row[1:] == diag
+            is_up = ~is_diag & (row[1:] == up)
+            step = np.where(is_diag, _DIAG, np.where(is_up, _UP, _LEFT))
+            trace[i, 1:] = np.where(row[1:] > 0, step, _STOP)
         if row_max > max_score:
-            max_score = int(row_max)
+            max_score = row_max
             max_pos = (i, int(np.argmax(row[1:])) + 1)
-    # Traceback from highest-scoring cell
+        prev, row = row, prev
+    # Traceback from highest-scoring cell; zero cells stop the walk.
     align1, align2 = [], []
     i, j = max_pos
-    while i > 0 and j > 0 and dp[i][j] > 0:
-        if dp[i][j] == dp[i - 1][j - 1] + (match if seq1[i - 1] == seq2[j - 1] else mismatch):
+    while i > 0 and j > 0:
+        step = trace[i, j]
+        if step == _STOP:
+            break
+        if step == _DIAG:
             align1.append(seq1[i - 1])
             align2.append(seq2[j - 1])
             i -= 1; j -= 1
-        elif dp[i][j] == dp[i - 1][j] + gap:
+        elif step == _UP:
             align1.append(seq1[i - 1])
             align2.append('-')
             i -= 1
@@ -210,8 +241,7 @@ def multiple_alignment(
     """Progressive multiple sequence alignment.
 
     Implements a Clustal-like progressive alignment strategy:
-    1. Compute all pairwise distances using the Needleman-Wunsch score
-       (via ``_match_array`` for the fill step).
+    1. Compute all pairwise distances using the Needleman-Wunsch score.
     2. Build a UPGMA guide tree from the distance matrix.
     3. Walk the tree bottom-up, merging sub-alignments at each node.
 

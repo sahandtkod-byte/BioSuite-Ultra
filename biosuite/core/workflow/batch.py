@@ -193,12 +193,12 @@ def batch_run(func, sample_ids, *args, max_workers=4, **kwargs):
     """Quick batch run — apply func to each sample_id.
 
     Args:
-        func: callable(sample_id, *args, **kwargs)
+        func: ``callable(sample_id, *args, **kwargs)``
         sample_ids: list of sample identifiers; they must be unique, because the
             results are keyed by them (a duplicate raises ValueError)
-        *args: positional args passed to func
+        ``*args``: positional args passed to func
         max_workers: parallel workers
-        **kwargs: keyword args passed to func
+        ``**kwargs``: keyword args passed to func
 
     Returns:
         dict mapping sample_id -> result, for the jobs that succeeded.  A job

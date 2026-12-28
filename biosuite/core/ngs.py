@@ -26,7 +26,15 @@ except ImportError:
     HAS_PYSAM = False
 
 def read_bam_header(bam_path):
-    """Return header dictionary from BAM file."""
+    """Return header dictionary from BAM file.
+
+    Args:
+        bam_path: path to the BAM file.
+
+    Returns:
+        dict: the BAM header (``HD``, ``SQ``, ``RG`` and ``PG`` sections), or
+        None when pysam is missing, the file does not exist or cannot be read.
+    """
     if not HAS_PYSAM:
         logger.warning("pysam not installed. pip install pysam")
         return None
@@ -181,6 +189,13 @@ def parse_sam_header(sam_path):
     its header, not its reads.  (The historical tuple-of-tuples return broke
     every grouping query; ``raw`` keeps the original lines for callers that
     need them verbatim.)
+
+    Args:
+        sam_path: path to the SAM file.
+
+    Returns:
+        dict: ``{'@HD': {...}, '@SQ': [...], '@RG': [...], '@PG': [...],
+        'raw': [...]}``, or None when the file does not exist.
     """
 
     if not os.path.exists(sam_path):

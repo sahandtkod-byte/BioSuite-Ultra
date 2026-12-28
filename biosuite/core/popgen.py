@@ -188,7 +188,8 @@ def tajimas_d(genotype_matrix):
     Note: the previous implementation divided theta_pi by the number of
     chromosome pairs (a ~n^2 / 2 error) and used a variance formula with no
     dependence on the number of segregating sites — D collapsed to a
-    near-constant strong negative.  This is the textbook estimator:
+    near-constant strong negative.  This is the textbook estimator::
+
         D = (theta_pi - S / a1) / sqrt(e1*S + e2*S*(S-1))
     """
     n_samples = genotype_matrix.shape[0]

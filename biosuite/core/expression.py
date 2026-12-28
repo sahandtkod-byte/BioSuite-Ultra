@@ -434,7 +434,7 @@ def calculate_fold_change(
         shrinkage: If True, apply apeglm-style posterior shrinkage.
     Returns:
         DataFrame with columns: gene, log2FC, baseMean, significant.  The flag is
-        the conventional |log2FC| > 1 cut; this function computes no p-value, so
+        the conventional ``|log2FC| > 1`` cut; this function computes no p-value, so
         there is nothing for a significance level to threshold.
     Raises:
         ValueError: If the groups are not exactly two, if the label count does

@@ -44,6 +44,19 @@ def check_single_cell_tools():
 
 
 def load_count_matrix(filepath, file_format='auto'):
+    """Read a count matrix into an AnnData object.
+
+    Args:
+        filepath: path to a ``.h5ad``, ``.h5`` (10x HDF5), ``.csv``, ``.tsv``
+            or ``.txt`` file, or a 10x export directory (matrix.mtx with genes
+            and barcodes).
+        file_format: ``'auto'`` infers the format from the path; ``'h5ad'``
+            forces the AnnData reader.
+
+    Returns:
+        tuple: ``(adata, None)`` on success, or ``(None, message)`` when scanpy
+        is not installed or the input cannot be read.
+    """
     if not HAS_SCANPY:
         return None, "scanpy not installed. Run: pip install scanpy anndata"
 
@@ -69,6 +82,18 @@ def load_count_matrix(filepath, file_format='auto'):
 
 
 def qc_filter(adata, min_genes=200, min_cells=3, max_pct_mito=20):
+    """Filter cells and genes by quality thresholds.
+
+    Args:
+        adata: AnnData object with cells as observations.
+        min_genes: minimum genes per cell for a cell to be kept.
+        min_cells: minimum cells expressing a gene for the gene to be kept.
+        max_pct_mito: maximum mitochondrial read percentage per cell.
+
+    Returns:
+        tuple: ``(adata, message)``; the message records how many cells were
+        kept and how many high-mitochondrial cells were removed.
+    """
     if not HAS_SCANPY:
         return adata, "scanpy not installed"
 
@@ -87,6 +112,14 @@ def qc_filter(adata, min_genes=200, min_cells=3, max_pct_mito=20):
 
 
 def normalize_and_log(adata):
+    """Library-size normalise to 10,000 counts per cell and apply ``log1p``.
+
+    Args:
+        adata: AnnData object with raw counts.
+
+    Returns:
+        AnnData: the same object, normalised and log-transformed in place.
+    """
     if not HAS_SCANPY:
         return adata
     sc.pp.normalize_total(adata, target_sum=1e4)
@@ -95,6 +128,16 @@ def normalize_and_log(adata):
 
 
 def find_highly_variable_genes(adata, n_top_genes=2000):
+    """Select highly variable genes and subset the matrix to them.
+
+    Args:
+        adata: AnnData object (normalised and log-transformed).
+        n_top_genes: number of highly variable genes to keep.
+
+    Returns:
+        tuple: ``(adata, hvg_names)`` where ``adata`` is subset to the selected
+        genes and ``hvg_names`` lists their names.
+    """
     if not HAS_SCANPY:
         return adata, []
     sc.pp.highly_variable_genes(adata, n_top_genes=n_top_genes, flavor='seurat')
@@ -109,6 +152,16 @@ def scale_and_pca(adata, n_pcs=50):
     arpack cannot return more components than the smaller matrix dimension, so the
     request is capped by the gene count *and* the cell count; capping by genes
     alone crashed on a well-measured panel of few cells.
+
+    Args:
+        adata: AnnData object with highly variable genes.
+        n_pcs: requested number of principal components.
+
+    Returns:
+        AnnData: the same object with ``X_pca`` in ``obsm``.
+
+    Raises:
+        ValueError: if the object has fewer than two cells or two genes.
     """
     if not HAS_SCANPY:
         return adata
@@ -123,6 +176,15 @@ def scale_and_pca(adata, n_pcs=50):
 
 
 def compute_neighbors(adata, n_pcs=30):
+    """Build the k-nearest-neighbour graph on the PCA embedding.
+
+    Args:
+        adata: AnnData object with ``X_pca`` computed.
+        n_pcs: number of principal components to use (capped by the embedding width).
+
+    Returns:
+        AnnData: the same object with the neighbour graph stored in ``obsp``.
+    """
     if not HAS_SCANPY:
         return adata
     sc.pp.neighbors(adata, n_neighbors=15, n_pcs=min(n_pcs, adata.obsm['X_pca'].shape[1]))
@@ -130,6 +192,14 @@ def compute_neighbors(adata, n_pcs=30):
 
 
 def run_umap(adata):
+    """Compute a UMAP embedding from the neighbour graph.
+
+    Args:
+        adata: AnnData object with neighbours computed.
+
+    Returns:
+        AnnData: the same object with ``X_umap`` in ``obsm``.
+    """
     if not HAS_SCANPY:
         return adata
     sc.tl.umap(adata)
@@ -137,6 +207,15 @@ def run_umap(adata):
 
 
 def cluster_leiden(adata, resolution=0.5):
+    """Cluster cells with the Leiden algorithm.
+
+    Args:
+        adata: AnnData object with neighbours computed.
+        resolution: clustering resolution; higher values give more clusters.
+
+    Returns:
+        tuple: ``(adata, n_clusters)`` with labels in ``obs['leiden']``.
+    """
     if not HAS_SCANPY:
         return adata, 0
     sc.tl.leiden(adata, resolution=resolution)
@@ -145,6 +224,15 @@ def cluster_leiden(adata, resolution=0.5):
 
 
 def cluster_louvain(adata, resolution=0.5):
+    """Cluster cells with the Louvain algorithm.
+
+    Args:
+        adata: AnnData object with neighbours computed.
+        resolution: clustering resolution; higher values give more clusters.
+
+    Returns:
+        tuple: ``(adata, n_clusters)`` with labels in ``obs['louvain']``.
+    """
     if not HAS_SCANPY:
         return adata, 0
     sc.tl.louvain(adata, resolution=resolution)
@@ -153,6 +241,17 @@ def cluster_louvain(adata, resolution=0.5):
 
 
 def find_marker_genes(adata, groupby='leiden', n_genes=10):
+    """Rank marker genes for every cluster (Wilcoxon test).
+
+    Args:
+        adata: AnnData object with cluster labels and an expression matrix.
+        groupby: ``obs`` column holding the cluster labels.
+        n_genes: number of top marker genes to keep per cluster.
+
+    Returns:
+        dict: cluster label mapped to its top ``n_genes`` gene names (empty when
+        scanpy is not installed).
+    """
     if not HAS_SCANPY:
         return {}
     sc.tl.rank_genes_groups(adata, groupby=groupby, method='wilcoxon')
@@ -170,6 +269,14 @@ def compute_pseudotime(adata, n_nodes=10):
     absent, so this used to fail on any object the caller had not rooted by hand.
     When no root was set, the cell furthest along PC1 is used — the convention the
     scanpy tutorial applies — and an existing ``iroot`` is never overwritten.
+
+    Args:
+        adata: AnnData object with neighbours computed.
+        n_nodes: number of diffusion components to use.
+
+    Returns:
+        AnnData: the same object with diffusion pseudotime in
+        ``obs['dpt_pseudotime']``.
     """
     if not HAS_SCANPY:
         return adata
@@ -183,6 +290,19 @@ def compute_pseudotime(adata, n_nodes=10):
 
 def run_full_pipeline(adata, min_genes=200, max_pct_mito=20,
                       n_top_genes=2000, resolution=0.5):
+    """Run QC, normalisation, PCA, UMAP, clustering and markers in order.
+
+    Args:
+        adata: AnnData object with raw counts.
+        min_genes: minimum genes per cell for the QC filter.
+        max_pct_mito: maximum mitochondrial read percentage per cell.
+        n_top_genes: number of highly variable genes to keep.
+        resolution: Leiden clustering resolution.
+
+    Returns:
+        tuple: ``(adata, report)`` where ``report`` is a :class:`SingleCellReport`
+        with cell, gene, cluster and marker counts.
+    """
     if not HAS_SCANPY:
         return adata, SingleCellReport(message="scanpy not installed")
 
@@ -228,6 +348,15 @@ def run_full_pipeline(adata, min_genes=200, max_pct_mito=20,
 
 
 def format_sc_report(report):
+    """Format a :class:`SingleCellReport` as a readable text report.
+
+    Args:
+        report: a :class:`SingleCellReport` instance.
+
+    Returns:
+        str: multi-line report with cell, gene and cluster counts, cluster sizes
+        and the pipeline log.
+    """
     lines = [
         "=== Single-Cell RNA-seq Report ===",
         f"Cells: {report.num_cells}",

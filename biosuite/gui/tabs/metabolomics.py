@@ -27,7 +27,7 @@ class MetabolomicsTabMixin:
         file_row.pack(fill='x', pady=(0, 6))
         self.meta_path = self._input_entry(file_row, "Intensity matrix (CSV)...")
         self.meta_path.pack(side='left', fill='x', expand=True, padx=(0, 8))
-        self._action_button(file_row, "Load", self._meta_load).pack(side='right', padx=(0, 4))
+        self._action_button(file_row, "Load", self._meta_load, 'secondary').pack(side='right', padx=(0, 4))
         self._action_button(file_row, "Detect Peaks", self._meta_detect).pack(side='right')
 
         param_row = ctk.CTkFrame(inner, fg_color='transparent')
@@ -43,14 +43,14 @@ class MetabolomicsTabMixin:
         demo_row = ctk.CTkFrame(inner, fg_color='transparent')
         demo_row.pack(fill='x', pady=(0, 8))
         self._action_button(demo_row, "Run Demo Analysis", self._meta_demo).pack(side='left')
-        self._action_button(demo_row, "PCA Plot", self._meta_pca, color_key='success').pack(side='left', padx=(8, 0))
+        self._action_button(demo_row, "PCA Plot", self._meta_pca, 'secondary').pack(side='left', padx=(8, 0))
 
         self._label(inner, "Feature table, alignment & ANOVA", "sub").pack(anchor='w', pady=(4, 6))
         adv_row = ctk.CTkFrame(inner, fg_color='transparent')
         adv_row.pack(fill='x', pady=(0, 6))
         self._action_button(adv_row, "Detect Features", self._meta_features).pack(side='left', padx=(0, 6))
-        self._action_button(adv_row, "Align Features", self._meta_align).pack(side='left', padx=(0, 6))
-        self._action_button(adv_row, "ANOVA", self._meta_anova).pack(side='left')
+        self._action_button(adv_row, "Align Features", self._meta_align, 'secondary').pack(side='left', padx=(0, 6))
+        self._action_button(adv_row, "ANOVA", self._meta_anova, 'secondary').pack(side='left')
 
         tol_row = ctk.CTkFrame(inner, fg_color='transparent')
         tol_row.pack(fill='x', pady=(0, 6))

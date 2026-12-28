@@ -2514,7 +2514,7 @@
     "type": "object",
     "properties": {
      "result": {
-      "description": "result"
+      "description": "a ``CRISPRResult`` (from :func:`design_guides`) with"
      }
     },
     "required": [
@@ -2564,21 +2564,21 @@
      "query": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "query"
+      "description": "Entrez search term; blank queries are refused with an error result"
      },
      "database": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "database"
+      "description": "Entrez database name (``nucleotide``, ``protein``, ``pubmed`` ...)"
      },
      "max_results": {
       "type": "integer",
-      "description": "max results"
+      "description": "maximum number of records to return (at least 1)"
      },
      "email": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "email"
+      "description": "contact address sent to Entrez; defaults to the configured one"
      }
     },
     "required": [
@@ -2628,12 +2628,12 @@
      "accession": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "accession"
+      "description": "NCBI accession number (for example ``NM_000546``)"
      },
      "database": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "database"
+      "description": "Entrez database the accession belongs to (default ``nucleotide``)"
      }
     },
     "required": [
@@ -2683,11 +2683,11 @@
      "query": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "query"
+      "description": "UniProt search query (for example ``p53 human``)"
      },
      "max_results": {
       "type": "integer",
-      "description": "max results"
+      "description": "maximum number of records to return (at least 1)"
      }
     },
     "required": [
@@ -2737,7 +2737,7 @@
      "accession": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "accession"
+      "description": "UniProt accession, optionally with an isoform suffix"
      }
     },
     "required": [
@@ -2787,11 +2787,11 @@
      "query": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "query"
+      "description": "RCSB PDB search query (for example ``hemoglobin``)"
      },
      "max_results": {
       "type": "integer",
-      "description": "max results"
+      "description": "maximum number of structures to return (at least 1)"
      }
     },
     "required": [
@@ -2841,16 +2841,16 @@
      "query": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "query"
+      "description": "KEGG search term"
      },
      "database": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "database"
+      "description": "KEGG collection name (``pathway``, ``compound``, ``gene`` ...)"
      },
      "max_results": {
       "type": "integer",
-      "description": "max results"
+      "description": "maximum number of hits to return (at least 1)"
      }
     },
     "required": [
@@ -2900,7 +2900,7 @@
      "pathway_id": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "pathway id"
+      "description": "KEGG pathway identifier, with or without the ``path:`` prefix"
      }
     },
     "required": [
@@ -2950,12 +2950,12 @@
      "query": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "query"
+      "description": "gene symbol to look up (for example ``TP53``)"
      },
      "species": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "species"
+      "description": "Ensembl species name without spaces (for example ``human``)"
      }
     },
     "required": [
@@ -3142,12 +3142,12 @@
     "type": "object",
     "properties": {
      "results": {
-      "description": "results"
+      "description": "one DBResult, or a ``{service: DBResult}`` dict as returned by"
      },
      "source": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "source"
+      "description": "optional service name selecting one entry of a dict"
      }
     },
     "required": [
@@ -10732,7 +10732,7 @@
     "type": "object",
     "properties": {
      "bam_path": {
-      "description": "bam path"
+      "description": "path to the BAM file"
      }
     },
     "required": [
@@ -10952,7 +10952,7 @@
     "type": "object",
     "properties": {
      "sam_path": {
-      "description": "sam path"
+      "description": "path to the SAM file"
      }
     },
     "required": [
@@ -14741,12 +14741,12 @@
     "type": "object",
     "properties": {
      "filepath": {
-      "description": "filepath"
+      "description": "path to a ``.h5ad``, ``.h5`` (10x HDF5), ``.csv``, ``.tsv``"
      },
      "file_format": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "file format"
+      "description": "``'auto'`` infers the format from the path; ``'h5ad'``"
      }
     },
     "required": [
@@ -14801,19 +14801,19 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object with cells as observations"
      },
      "min_genes": {
       "type": "integer",
-      "description": "min genes"
+      "description": "minimum genes per cell for a cell to be kept"
      },
      "min_cells": {
       "type": "integer",
-      "description": "min cells"
+      "description": "minimum cells expressing a gene for the gene to be kept"
      },
      "max_pct_mito": {
       "type": "integer",
-      "description": "max pct mito"
+      "description": "maximum mitochondrial read percentage per cell"
      }
     },
     "required": [
@@ -14864,7 +14864,7 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object with raw counts"
      }
     },
     "required": [
@@ -14915,11 +14915,11 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object (normalised and log-transformed)"
      },
      "n_top_genes": {
       "type": "integer",
-      "description": "n top genes"
+      "description": "number of highly variable genes to keep"
      }
     },
     "required": [
@@ -14970,11 +14970,11 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object with highly variable genes"
      },
      "n_pcs": {
       "type": "integer",
-      "description": "n pcs"
+      "description": "requested number of principal components"
      }
     },
     "required": [
@@ -15025,11 +15025,11 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object with ``X_pca`` computed"
      },
      "n_pcs": {
       "type": "integer",
-      "description": "n pcs"
+      "description": "number of principal components to use (capped by the embedding width)"
      }
     },
     "required": [
@@ -15080,7 +15080,7 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object with neighbours computed"
      }
     },
     "required": [
@@ -15131,11 +15131,11 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object with neighbours computed"
      },
      "resolution": {
       "type": "number",
-      "description": "resolution"
+      "description": "clustering resolution; higher values give more clusters"
      }
     },
     "required": [
@@ -15186,11 +15186,11 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object with neighbours computed"
      },
      "resolution": {
       "type": "number",
-      "description": "resolution"
+      "description": "clustering resolution; higher values give more clusters"
      }
     },
     "required": [
@@ -15241,16 +15241,16 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object with cluster labels and an expression matrix"
      },
      "groupby": {
       "type": "string",
       "maxLength": 1000000,
-      "description": "groupby"
+      "description": "``obs`` column holding the cluster labels"
      },
      "n_genes": {
       "type": "integer",
-      "description": "n genes"
+      "description": "number of top marker genes to keep per cluster"
      }
     },
     "required": [
@@ -15301,11 +15301,11 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object with neighbours computed"
      },
      "n_nodes": {
       "type": "integer",
-      "description": "n nodes"
+      "description": "number of diffusion components to use"
      }
     },
     "required": [
@@ -15356,23 +15356,23 @@
     "type": "object",
     "properties": {
      "adata": {
-      "description": "adata"
+      "description": "AnnData object with raw counts"
      },
      "min_genes": {
       "type": "integer",
-      "description": "min genes"
+      "description": "minimum genes per cell for the QC filter"
      },
      "max_pct_mito": {
       "type": "integer",
-      "description": "max pct mito"
+      "description": "maximum mitochondrial read percentage per cell"
      },
      "n_top_genes": {
       "type": "integer",
-      "description": "n top genes"
+      "description": "number of highly variable genes to keep"
      },
      "resolution": {
       "type": "number",
-      "description": "resolution"
+      "description": "Leiden clustering resolution"
      }
     },
     "required": [
@@ -15423,7 +15423,7 @@
     "type": "object",
     "properties": {
      "report": {
-      "description": "report"
+      "description": "a :class:`SingleCellReport` instance"
      }
     },
     "required": [
@@ -19519,7 +19519,7 @@
     "type": "object",
     "properties": {
      "func": {
-      "description": "callable(sample_id, *args, **kwargs)"
+      "description": "``callable(sample_id, *args, **kwargs)``"
      },
      "sample_ids": {
       "description": "list of sample identifiers; they must be unique, because the"
