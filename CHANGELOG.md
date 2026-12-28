@@ -1,6 +1,6 @@
 # Changelog
 
-## [7.2.0] - 2026-12-19
+## [7.2.0] - 2026-12-28
 
 GUI theme rework and layout fixes. Four themes (Dark, Light, Green Cyber,
 Purple Cyber), a clearer button hierarchy, and fixes for the sidebar search gap,
