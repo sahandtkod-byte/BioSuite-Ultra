@@ -37,7 +37,7 @@ keywords:
   - scientific-computing
 license: MIT
 version: 7.2.0
-date-released: "2026-12-07"
+date-released: "2026-12-19"
 preferred-citation:
   type: software
   title: "BioSuite Ultra: Comprehensive Open-Source Bioinformatics Platform"

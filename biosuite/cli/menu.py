@@ -716,7 +716,14 @@ A sequence argument is a literal sequence, the path of a FASTA or plain-text
 file, or '-' to read the sequence from standard input.
 
 Available commands:
-  """ + ', '.join(sorted(COMMAND_REGISTRY.keys()))
+  """ + ', '.join(sorted(COMMAND_REGISTRY.keys())) + """
+
+Agent gateway commands (JSON arguments, see docs/mcp_quickstart.rst):
+  biosuite tools [query]            Search the capability catalog
+  biosuite tools describe <id>      Show one capability descriptor
+  biosuite invoke <id> [JSON|-]     Run a capability with JSON arguments
+  biosuite mcp                      Start the MCP server over stdio
+"""
     )
     parser.add_argument('command', nargs='?', default=None,
                         help='Command to execute (omit for interactive menu)')

@@ -109,3 +109,20 @@ def test_action_button_variants_style_themselves(gui_app):
 def test_an_unknown_button_variant_is_refused(gui_app):
     with pytest.raises(ValueError, match="unknown variant"):
         gui_app._action_button(gui_app.frames["plots"], "x", lambda: None, "bogus")
+
+
+def test_the_focus_ring_callbacks_work_with_and_without_an_event(gui_app):
+    app = gui_app
+    entry = app._input_entry(app.frames["plots"], "Focus ring probe")
+    try:
+        assert entry.cget("border_color") == app.T["border"]
+        paint_focus = app._focus_ring(entry, app.T["border_focus"])
+        paint_rest = app._focus_ring(entry, app.T["border"])
+
+        paint_focus()  # invoked without the event object
+        assert entry.cget("border_color") == app.T["border_focus"]
+
+        paint_rest()
+        assert entry.cget("border_color") == app.T["border"]
+    finally:
+        entry.destroy()

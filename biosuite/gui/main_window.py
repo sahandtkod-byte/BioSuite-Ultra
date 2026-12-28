@@ -1088,9 +1088,22 @@ class BioSuiteApp(
         d.update(kwargs)
         entry = ctk.CTkEntry(parent, **d)
         # Neutral border at rest, accent ring only while the field has focus.
-        entry.bind('<FocusIn>', lambda e, w=entry: w.configure(border_color=T['border_focus']), add='+')
-        entry.bind('<FocusOut>', lambda e, w=entry: w.configure(border_color=T['border']), add='+')
+        entry.bind('<FocusIn>', self._focus_ring(entry, T['border_focus']), add='+')
+        entry.bind('<FocusOut>', self._focus_ring(entry, T['border']), add='+')
         return entry
+
+    @staticmethod
+    def _focus_ring(entry, colour):
+        """Return the binding callback that paints *entry*'s border *colour*.
+
+        The event argument is optional: Tk passes one when the event fires, but
+        the bound command can also be invoked without it (a live v7.2 session
+        logged "missing 1 required positional argument: 'e'"), and the border
+        colour must still be applied.
+        """
+        def paint(_event=None, widget=entry):
+            widget.configure(border_color=colour)
+        return paint
 
     def _text_box(self, parent, height=200, **kwargs):
         T = self.T

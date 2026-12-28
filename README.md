@@ -183,8 +183,9 @@ biosuite --version
 ```
 
 Available subcommands: `api`, `blast`, `crispr`, `digest`, `doctor`, `epitope`, `gc`, `gui`, `gwas`,
-`hwe`, `manhattan`, `manifest`, `nw`, `pca`, `primers`, `revcomp`, `stats`, `sw`, `theme`,
-`translate`, `volcano`.
+`hwe`, `manhattan`, `manifest`, `nw`, `pca`, `primers`, `revcomp`, `search`, `stats`, `sw`, `theme`,
+`translate`, `volcano`. The agent gateway adds `tools`, `invoke` and `mcp` (see
+[Agent gateway](#agent-gateway-mcp-and-rest)).
 
 Tabular command inputs:
 
@@ -449,7 +450,7 @@ list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `secu
 | Packaged manifest | byte-identical; 341 capabilities |
 | Notebook examples | all five execute end to end |
 
-The 17 skips are environment-dependent: optional scientific engines/extras and checks
+The 28 skips are environment-dependent: optional scientific engines/extras and checks
 that need POSIX mode bits; `pytest -rs` reports each one. The figures above are the
 measured totals of this tree's final gate run (Windows 10, Python 3.13.3, four workers,
 Tk 8.6); counts differ by interpreter and by which optional engines are installed.
