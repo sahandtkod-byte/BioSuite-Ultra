@@ -5,7 +5,7 @@
 - **Internal module:** `biosuite`
 - **PyPI page:** https://pypi.org/project/biosuite-ultra/
 - **Source:** the repository root of this working tree (referred to below as `<repo-root>`)
-- **Python:** 3.10+ (tested on 3.10, 3.11, 3.12)
+- **Python:** 3.10+ (tested on 3.10, 3.11, 3.12, 3.13)
 - **Build system:** setuptools + wheel
 
 ## How to Update and Publish
@@ -49,6 +49,15 @@ Credentials are read by twine from your user-level PyPI config (`~/.pypirc`). No
 ### Step 5: Verify
 - Check: https://pypi.org/project/biosuite-ultra/X.Y.Z/
 - Test install: `pip install biosuite-ultra==X.Y.Z`
+
+### Automated publishing (Trusted Publishing)
+`.github/workflows/publish.yml` builds the sdist and wheel, runs `twine check` and
+publishes to PyPI when a GitHub Release is published, using PyPI Trusted Publishing
+(OIDC) instead of a stored token.  One-time setup on PyPI: open the project, go to
+**Publishing**, and add a trusted publisher with owner `sahandtkod-byte`, repository
+`BioSuite-Ultra`, workflow `publish.yml` and environment `pypi`.  Until that publisher
+exists the workflow stops at the publish step and the manual `twine upload` above
+remains the path.
 
 ## pyproject.toml Structure
 
