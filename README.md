@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/sahandtkod-byte/BioSuite-Ultra/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sahandtkod-byte/BioSuite-Ultra/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/biosuite-ultra.svg)](https://pypi.org/project/biosuite-ultra/)
-[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12-blue)](https://github.com/sahandtkod-byte/BioSuite-Ultra)
+[![Python](https://img.shields.io/badge/python-3.10%20%7C%203.11%20%7C%203.12%20%7C%203.13-blue)](https://github.com/sahandtkod-byte/BioSuite-Ultra)
 [![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://sahandtkod-byte.github.io/BioSuite-Ultra/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -21,6 +21,10 @@ engines and network access are opt-in.
 | An application or service | REST API: 45 routes under `/api/v1/*` (`pip install "biosuite-ultra[api]"`) |
 | An AI agent | MCP stdio (`biosuite mcp`, 12 tools) or `/agent/v1` (8 routes); discovery is built in |
 | A reproducible pipeline | Python API + provenance + `workflow` / `batch` capabilities |
+
+**At a glance:** 47 analysis modules · 341 catalogued capabilities (306 invocable) · 45 REST
+routes · 12 MCP tools · 11 GUI tabs · 106 public plotting functions · 10,872 tests at 100.00%
+branch coverage · Python 3.10-3.13 · MIT.
 
 All 341 catalogued capabilities are described with exact JSON Schemas; 306 are invocable (225
 synchronous, 81 job-capable) and every other id answers with a structured refusal and a
@@ -52,7 +56,7 @@ see [Scientific scope and limitations](#scientific-scope-and-limitations).
   pipelines are seedable and re-runnable.
 - **Graceful degradation, honestly labelled.** Optional accelerators are used when present;
   the pure-Python fallbacks state their approximations rather than hiding them.
-- **Tested and scanned on every change.** The suite runs on Python 3.10, 3.11 and 3.12 in
+- **Tested and scanned on every change.** The suite runs on Python 3.10, 3.11, 3.12 and 3.13 in
   CI, with Ruff linting, a dedicated security-regression suite and a package build.
 
 ---
@@ -82,7 +86,7 @@ see [Scientific scope and limitations](#scientific-scope-and-limitations).
 
 ## Installation
 
-Requires **Python 3.10, 3.11 or 3.12**.
+Requires **Python 3.10, 3.11, 3.12 or 3.13**.
 
 ```bash
 pip install biosuite-ultra
@@ -221,6 +225,8 @@ terminal; if Tk or a display is unavailable it falls back to a plain, no-colour 
 | ![Plots Gallery in the dark theme](docs/images/gui-plots-dark.png) | ![Plots Gallery in the light theme](docs/images/gui-plots-light.png) |
 
 ![Sequence Analysis tab with input and results cards](docs/images/gui-sequence-dark.png)
+
+![GUI tour: Plots Gallery in Dark and Light, then the Sequence Analysis tab](docs/images/gui-demo.gif)
 
 ### REST API
 
@@ -434,7 +440,7 @@ To report a vulnerability, see [SECURITY.md](.github/SECURITY.md).
 
 ## Testing and quality
 
-Every push and pull request runs the full suite on three interpreters, plus Ruff linting,
+Every push and pull request runs the full suite on four interpreters, plus Ruff linting,
 a security-regression suite, a coverage job, a package build, a packaged-manifest check, an
 end-to-end execution of every shipped notebook and a Windows import/path smoke run. The job
 list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `security`, `lint`,
@@ -442,7 +448,7 @@ list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `secu
 
 | Check | Result in the verified v7.2.0 release run |
 |---|---|
-| Tests — Windows 10, Python 3.10.22 (local release gate, 4 workers) | 10,872 passed, 24 skipped, 0 failed. CI runs the full suite on 3.10, 3.11 and 3.12 under Xvfb; the local gate ran with Tk 8.6, so the GUI tests executed |
+| Tests — Windows 10, Python 3.10.22 (local release gate, 4 workers) | 10,872 passed, 24 skipped, 0 failed. CI runs the full suite on 3.10, 3.11, 3.12 and 3.13 under Xvfb; the local gate ran with Tk 8.6, so the GUI tests executed |
 | Statement and branch coverage of `biosuite/` | 100.00% — 24,460 statements, 7,952 branches, nothing partial |
 | Security regression suite (both `security` job lists) | 259 tests — 83 collected from `tests/api/test_api_security_regression.py`, `test_api_auth_security.py`, `test_api_startup_security.py`, `tests/cli/test_cli_safety.py`, `tests/core/test_temp_file_safety.py` and 176 from `tests/core/test_input_validation.py`, `test_popgen_precision.py`, `test_alignment_ordering.py`, `test_reproducibility.py`, `test_logging.py`, `tests/test_documentation_accuracy.py` |
 | Ruff (`E9,F,B` as a hard gate) | passed |
@@ -452,7 +458,7 @@ list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `secu
 
 The 24 skips are environment-dependent: optional scientific engines/extras and checks
 that need POSIX mode bits; `pytest -rs` reports each one. The figures above are the
-measured totals of this tree's final gate run (Windows 10, Python 3.13.3, four workers,
+measured totals of this tree's final gate run (Windows 10, Python 3.10.22, four workers,
 Tk 8.6); counts differ by interpreter and by which optional engines are installed.
 
 Run the suite locally with:
@@ -467,7 +473,7 @@ ruff check biosuite/ --select E9,F,B
 
 | | |
 |---|---|
-| Python | 3.10, 3.11, 3.12 |
+| Python | 3.10, 3.11, 3.12, 3.13 |
 | OS | ubuntu-latest |
 | Linting | Ruff (`E9,F,B` blocking; broader rule set advisory) |
 | Coverage | `pytest --cov=biosuite`, uploaded as an artifact |
