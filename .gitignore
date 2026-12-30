@@ -113,3 +113,7 @@ biosuite_session.json
 
 # Agent sandbox: holds the caller's input and output files
 .biosuite/
+
+# ── Local benchmark workspace: heavy datasets and raw results stay local ────
+benchmarks/datasets/
+benchmarks/results/
