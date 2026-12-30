@@ -1,5 +1,38 @@
 # Changelog
 
+## [7.3.0] - 2026-12-30
+
+Sequence performance release. `gc_content`, `reverse_complement` and the shared
+nucleotide validator now run on C-level string operations, and a local
+comparative benchmark harness was added for the JOSS submission. The 45
+`/api/v1` operations, the agent gateway, the capability manifest and every
+existing scientific result are unchanged.
+
+### Added
+
+- **Local benchmark harness** (`benchmarks/engines/compare_performance.py`,
+  `benchmarks/README.md`): compares parsers, sequence functions and pairwise
+  alignment against Biopython with per-case child processes, median wall time,
+  `tracemalloc` peak, RSS delta and SHA-256 output digests. `small` and `medium`
+  scales run on a 4-core / 8 GB machine. `benchmarks/datasets/` and
+  `benchmarks/results/` are git-ignored so generated inputs and raw reports
+  never enter history.
+
+### Changed
+
+- **`gc_content` is ~35x faster** (78.6 ms -> 2.3 ms on a 300 kb sequence) and
+  uses 12x less traced memory: `str.upper()` plus `str.count` replaces the
+  NumPy `U1` array built from `list(seq)`. It is now 2.1-2.4x faster than
+  Biopython's `gc_fraction` instead of 17x slower.
+- **`reverse_complement` is ~10-12x faster** (11.5 ms -> 0.93 ms at 300 kb): the
+  complement table is built once at import (`_COMPLEMENT_TABLE`) instead of
+  rebuilding `str.maketrans` on every call.
+- **`validate_nucleotide_sequence` runs in C**: a `str.translate` delete table
+  (`_NUCLEOTIDE_DELETE`) replaces the per-character Python set comprehension.
+  Callers such as `translate` gain ~1.3x as a side effect.
+- Outputs are byte-identical to 7.2.0 and to Biopython (digest check on every
+  benchmark case); coverage stays at 100.00% branch.
+
 ## [7.2.0] - 2026-12-28
 
 GUI theme rework and layout fixes. Four themes (Dark, Light, Green Cyber,

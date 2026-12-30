@@ -1,4 +1,4 @@
-# Agent capability matrix (BioSuite Ultra v7.2.0)
+# Agent capability matrix (BioSuite Ultra v7.3.0)
 
 One row per catalog id. `mode` is the descriptor's invocation mode (`sync`, `both` = sync+job, `unsupported`). `availability` says why a capability is not callable through the generic path: `ready`, `requires-engine`, `network-required`, `unsafe` or `blocked`. No id is missing, duplicated or dropped, and every id has an input and output schema; `schema-missing` is impossible by construction and asserted by the test suite.
 
