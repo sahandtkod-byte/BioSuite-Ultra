@@ -171,6 +171,16 @@ IUPAC_NUCLEOTIDES = frozenset("ACGTUacgtu"      # unambiguous bases + RNA uracil
                               "RYSWKMBDHVNrysWkmbdhvn"  # IUPAC ambiguity codes
                               "-.*")            # gaps / alignment padding
 
+#: ``str.translate`` delete table: drops every valid IUPAC nucleotide so that
+#: whatever remains in the string is exactly the invalid characters.  A C-level
+#: scan replaces the previous per-character Python loop (the hot spot in
+#: validation on long sequences).
+_NUCLEOTIDE_DELETE = str.maketrans("", "", "".join(sorted(IUPAC_NUCLEOTIDES)))
+
+#: Complement table for :func:`reverse_complement`, built once at import time.
+_COMPLEMENT_TABLE = str.maketrans("ACGTUNacgtunRYSWKMBDHVryswkmbdhv",
+                                  "TGCAANtgcaanYRSWMKVHDByrswmkvhdb")
+
 
 def validate_nucleotide_sequence(seq, *, name: str = "sequence",
                                  allow_empty: bool = True) -> str:
@@ -201,8 +211,9 @@ def validate_nucleotide_sequence(seq, *, name: str = "sequence",
         if allow_empty:
             return ""
         raise ValueError(f"{name} must not be empty")
-    invalid = sorted({c for c in cleaned if c not in IUPAC_NUCLEOTIDES})
-    if invalid:
+    leftover = cleaned.translate(_NUCLEOTIDE_DELETE)
+    if leftover:
+        invalid = sorted(set(leftover))
         preview = "".join(invalid[:8])
         raise ValueError(
             f"{name} contains characters that are not IUPAC nucleotides: "
@@ -237,12 +248,14 @@ def gc_content(seq: str) -> float:
     seq = validate_nucleotide_sequence(seq, name="seq")
     if not seq:
         return 0.0
-    arr = np.array(list(seq.upper()), dtype='U1')
-    counted = ~np.isin(arr, np.array(['-', '.', '*'], dtype='U1'))
-    total = int(counted.sum())
+    upper = seq.upper()
+    # str.count runs in C: the previous NumPy U1 array built from list(seq) was
+    # the bottleneck (~17x slower than Biopython on a 300 kb sequence).
+    gaps = upper.count("-") + upper.count(".") + upper.count("*")
+    total = len(upper) - gaps
     if total == 0:
         return 0.0
-    gc = int(((arr == 'G') | (arr == 'C')) [counted].sum())
+    gc = upper.count("G") + upper.count("C")
     return float(gc / total * 100.0)
 
 
@@ -267,9 +280,7 @@ def reverse_complement(seq: str) -> str:
             used to come back as ``'321ZYX'``, as if it had been complemented.
     """
     seq = validate_nucleotide_sequence(seq, name="seq")
-    comp = str.maketrans('ACGTUNacgtunRYSWKMBDHVryswkmbdhv',
-                         'TGCAANtgcaanYRSWMKVHDByrswmkvhdb')
-    return seq.translate(comp)[::-1]
+    return seq.translate(_COMPLEMENT_TABLE)[::-1]
 
 
 def translate(seq: str, frame: int = 1, table: int = 1) -> str:
