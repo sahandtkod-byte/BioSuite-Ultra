@@ -446,7 +446,7 @@ end-to-end execution of every shipped notebook and a Windows import/path smoke r
 list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `security`, `lint`,
 `build`, `manifest`, `notebooks` and `windows-smoke`.
 
-| Check | Result in the verified v7.2.0 release run |
+| Check | Result in the verified v7.3.0 release run |
 |---|---|
 | Tests — Windows 10, Python 3.10.22 (local release gate, 4 workers) | 10,872 passed, 24 skipped, 0 failed. CI runs the full suite on 3.10, 3.11, 3.12 and 3.13 under Xvfb; the local gate ran with Tk 8.6, so the GUI tests executed |
 | Statement and branch coverage of `biosuite/` | 100.00% — 24,462 statements, 7,952 branches, nothing partial |
@@ -545,7 +545,7 @@ If you use BioSuite Ultra in your research, please cite it using the metadata in
   author  = {Sahand Touri},
   title   = {BioSuite Ultra: Comprehensive Open-Source Bioinformatics Platform},
   year    = {2026},
-  version = {7.2.0},
+  version = {7.3.0},
   doi     = {10.5281/zenodo.24949509},
   url     = {https://github.com/sahandtkod-byte/BioSuite-Ultra}
 }

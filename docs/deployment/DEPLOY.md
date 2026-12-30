@@ -104,11 +104,26 @@ pip install "biosuite-ultra[full]"      # all optional features
 | `twine: command not found` | Run `pip install twine` |
 
 ## Current Version
-**v7.2.0** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
+**v7.3.0** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
 
-7.2.0 reworks the desktop GUI themes and fixes several layout defects. The
-45 `/api/v1` operations, the agent gateway, the capability manifest and every
-existing scientific result are unchanged.
+7.3.0 is a sequence performance release. `gc_content`, `reverse_complement` and
+the shared nucleotide validator now run on C-level string operations, and a
+local comparative benchmark harness was added. The 45 `/api/v1` operations, the
+agent gateway, the capability manifest and every existing scientific result are
+unchanged.
+
+### What's New in 7.3.0
+- `gc_content` ~35x faster (78.6 ms -> 2.3 ms on a 300 kb sequence, now 2.1-2.4x
+  faster than Biopython) with 12x less traced memory: `str.upper()` + `str.count`
+  replaces the NumPy `U1` array
+- `reverse_complement` ~10-12x faster (11.5 ms -> 0.93 ms at 300 kb): the
+  complement table is built once at import
+- `validate_nucleotide_sequence` uses a `str.translate` delete table instead of a
+  per-character Python loop; `translate` gains ~1.3x as a side effect
+- Outputs are byte-identical to 7.2.0 and to Biopython; coverage stays at 100.00%
+- Local benchmark harness in `benchmarks/engines/compare_performance.py` with
+  `benchmarks/README.md`; `benchmarks/datasets/` and `benchmarks/results/` are
+  git-ignored
 
 ### What's New in 7.2.0
 - Four GUI themes: **Dark** (default, neutral surfaces with a teal accent) and **Light**

@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.abspath('..'))
 project = 'BioSuite Ultra'
 copyright = '2026, Sahand Touri'
 author = 'Sahand Touri'
-release = "7.2.0"
+release = "7.3.0"
 
 # -- General configuration ---------------------------------------------------
 
