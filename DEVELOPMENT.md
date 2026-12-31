@@ -8,8 +8,8 @@ measured from the tree — keep them accurate if you change the code.
 - **12 plotting modules** exposing **172 functions** (106 public); the GUI plot catalogue lists **40 plot types** in 9 categories
 - **12 GUI tabs**, **117 CLI menu options**, **24 direct subcommands**, **45 REST API endpoints** (under `/api/v1/*`), **12 MCP tools** and **8 agent routes** (under `/agent/v1/*`)
 - **169 restriction enzymes** (`RESTRICTION_ENZYMES` in `biosuite/core/utils.py`)
-- **52,640 lines** of Python across 138 modules in `biosuite/`
-- **513 test files**; the run recorded under Current Status is the authoritative figure
+- **53,175 lines** of Python across 140 modules in `biosuite/`
+- **515 test files**; the run recorded under Current Status is the authoritative figure
 
 ## Architecture
 ```
@@ -22,7 +22,7 @@ biosuite/
 ├── mcp.py          # `python -m biosuite.mcp` entry point for the MCP stdio server
 ├── notebook/       # Jupyter magics + ipywidgets (optional IPython deps, guarded)
 └── plotting/       # 12 modules, matplotlib + plotly backends
-tests/              # 513 files
+tests/              # 515 files
 benchmarks/         # pytest-benchmark suite
 examples/           # 8 tutorial scripts + 5 notebooks
 docs/               # Sphinx
@@ -61,14 +61,14 @@ The API tests need `fastapi` + `httpx`; they read the key from `BIOSUITE_API_KEY
 
 ## Current Status
 - Version: **7.3.0**
-- Last verified release run: **11,051 passed, 24 skipped, 0 failed** on
+- Last verified release run: **11,100 passed, 24 skipped, 0 failed** on
   Windows 10 / Python 3.10.22 (local release gate, four workers, coverage gate),
   with **100.00%** statement and branch coverage of `biosuite/`. CI runs the full
   suite on 3.10, 3.11, 3.12 and 3.13 under Xvfb with Tk bindings installed.
-- Coverage totals: **25,482 statements** with 0 missed and **8,278 branches**
+- Coverage totals: **25,824 statements** with 0 missed and **8,364 branches**
   with 0 partial.
-- Source size at this head: **52,640 lines** across **138** Python modules in
-  `biosuite/`, with **513** test files under `tests/` (`find biosuite -name '*.py'`
+- Source size at this head: **53,175 lines** across **140** Python modules in
+  `biosuite/`, with **515** test files under `tests/` (`find biosuite -name '*.py'`
   and `find tests -name 'test_*.py'`).
 - The 24 skips are environment-dependent (optional scientific engines/extras and
   checks that need POSIX mode bits); they are reported by `pytest -rs` and are not

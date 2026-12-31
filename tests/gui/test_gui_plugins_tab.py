@@ -31,6 +31,10 @@ def restore_plugins_tab(gui_app):
     original_descriptors = dict(gui_app._plugin_descriptors)
     original_capability = gui_app._plugin_capability_menu.get()
     yield
+    if gui_app._plugin_watcher is not None:
+        gui_app._plugin_watcher.stop()
+        gui_app._plugin_watcher = None
+    gui_app._plugin_watch_switch.deselect()
     gui_app._plugin_descriptors = original_descriptors
     gui_app._plugin_capability_menu.set(original_capability)
     gui_app._plugins_select_capability(original_capability)
@@ -176,3 +180,90 @@ def test_invalid_numeric_input_is_reported_before_invocation(gui_app):
     gui_app._plugin_inputs["count"][1].insert(0, "not-a-number")
     gui_app._plugins_run()
     assert "Invalid input:" in gui_app._plugin_result.get("1.0", "end")
+
+
+def _fake_watcher_class(instances, events=None):
+    class FakeWatcher:
+        def __init__(self, registry, directories=None, *, interval=2.0, on_event=None):
+            self.registry = registry
+            self.on_event = on_event
+            self.started = False
+            self.stopped = False
+            self.scans = 0
+            self.events = list(events or [])
+            instances.append(self)
+
+        def start(self):
+            self.started = True
+
+        def stop(self):
+            self.stopped = True
+
+        def scan(self):
+            self.scans += 1
+            return list(self.events)
+
+    return FakeWatcher
+
+
+def test_watch_toggle_starts_and_stops_the_watcher(gui_app, monkeypatch):
+    import biosuite.gui.tabs.plugins as plugins_tab
+
+    instances = []
+    monkeypatch.setattr(plugins_tab, "PluginWatcher", _fake_watcher_class(instances))
+    gui_app._plugin_watch_switch.select()
+    gui_app._plugins_toggle_watch()
+    assert gui_app._plugin_watcher is instances[0]
+    assert instances[0].started is True
+    assert gui_app.status_bar.cget("text").strip() == "Watching plugin folders..."
+
+    gui_app._plugin_watch_switch.deselect()
+    gui_app._plugins_toggle_watch()
+    assert instances[0].stopped is True
+    assert gui_app._plugin_watcher is None
+    assert "Stopped watching" in gui_app.status_bar.cget("text")
+
+
+def test_watch_toggle_off_without_a_watcher_is_harmless(gui_app):
+    gui_app._plugin_watcher = None
+    gui_app._plugin_watch_switch.deselect()
+    gui_app._plugins_toggle_watch()
+    assert "Stopped watching" in gui_app.status_bar.cget("text")
+
+
+def test_watch_event_refreshes_capabilities_models_and_status(gui_app):
+    gui_app._on_plugin_watch_event({"event": "loaded", "plugin": "demo"})
+    assert "Plugin loaded: demo" in gui_app.status_bar.cget("text")
+    gui_app._plugins_apply_watch_event({"event": "error", "directory": "/tmp/x"})
+    assert "Plugin error: /tmp/x" in gui_app.status_bar.cget("text")
+
+
+def test_reload_now_uses_a_temporary_or_existing_watcher(gui_app, monkeypatch):
+    import biosuite.gui.tabs.plugins as plugins_tab
+
+    events = [{"event": "loaded", "plugin": "demo"}, {"event": "removed", "plugin": "x"}]
+    instances = []
+    monkeypatch.setattr(plugins_tab, "PluginWatcher",
+                        _fake_watcher_class(instances, events))
+    gui_app._plugin_watcher = None
+    returned = gui_app._plugins_reload_now()
+    assert len(returned) == 2
+    assert "Reloaded: 2 plugin event(s)" in gui_app.status_bar.cget("text")
+
+    existing = instances[0]
+    before = existing.scans
+    gui_app._plugin_watcher = existing
+    gui_app._plugins_reload_now()
+    assert existing.scans == before + 1
+
+
+def test_refresh_capabilities_keeps_or_resets_the_selection(gui_app):
+    gui_app._plugin_capability_menu.set("plugin.ml.predict_sequence")
+    gui_app._plugins_select_capability("plugin.ml.predict_sequence")
+    gui_app._plugins_refresh_capabilities()
+    assert gui_app._plugin_capability_menu.get() == "plugin.ml.predict_sequence"
+
+    gui_app._plugin_descriptors["plugin.stale.gone"] = _rich_descriptor()
+    gui_app._plugin_capability_menu.set("plugin.stale.gone")
+    gui_app._plugins_refresh_capabilities()
+    assert gui_app._plugin_capability_menu.get() == "plugin.ml.list_models"

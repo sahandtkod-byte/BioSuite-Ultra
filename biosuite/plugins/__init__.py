@@ -17,8 +17,10 @@ from __future__ import annotations
 
 from .base import CapabilityPlugin
 from .errors import (
+    CAPABILITY_CRASHED,
     CAPABILITY_FAILED,
     CAPABILITY_NOT_FOUND,
+    CAPABILITY_TIMEOUT,
     INVALID_ARGUMENTS,
     MANIFEST_INVALID,
     PLUGIN_LOAD_FAILED,
@@ -27,6 +29,7 @@ from .errors import (
 )
 from .manifest import (
     API_VERSION,
+    ISOLATION_MODES,
     PERMISSION_DEFAULTS,
     SAFETY_CLASSES,
     UI_KINDS,
@@ -44,12 +47,16 @@ from .registry import (
     get_plugin_registry,
     load_plugin_from_directory,
 )
+from .watcher import PluginWatcher
 
 __all__ = [
     "API_VERSION",
+    "CAPABILITY_CRASHED",
     "CAPABILITY_FAILED",
     "CAPABILITY_NOT_FOUND",
+    "CAPABILITY_TIMEOUT",
     "INVALID_ARGUMENTS",
+    "ISOLATION_MODES",
     "MANIFEST_INVALID",
     "PERMISSION_DEFAULTS",
     "PLUGIN_LOAD_FAILED",
@@ -63,6 +70,7 @@ __all__ = [
     "PluginError",
     "PluginManifest",
     "PluginRegistry",
+    "PluginWatcher",
     "discover_plugin_directories",
     "discover_plugins",
     "get_plugin_registry",

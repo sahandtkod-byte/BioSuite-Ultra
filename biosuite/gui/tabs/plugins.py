@@ -12,6 +12,7 @@ import json
 
 import customtkinter as ctk
 
+from ...plugins.watcher import PluginWatcher
 from ..themes import FONT_FAMILY
 
 _JSON_TYPES = ("object", "array")
@@ -36,6 +37,7 @@ class PluginsTabMixin:
         registry = get_plugin_registry()
         self._plugin_descriptors = {d.id: d for d in registry.list_capabilities()}
         self._plugin_inputs = {}
+        self._plugin_watcher = None
 
         card = self._card(f)
         card.pack(fill='both', expand=True, padx=4, pady=4)
@@ -59,6 +61,17 @@ class PluginsTabMixin:
             left, text='Run capability', command=self._plugins_run,
             font=(FONT_FAMILY, 12), width=160)
         self._plugin_run_button.pack(anchor='w', pady=(4, 0))
+
+        watch_row = ctk.CTkFrame(left, fg_color='transparent')
+        watch_row.pack(anchor='w', fill='x', pady=(10, 0))
+        self._plugin_watch_switch = ctk.CTkSwitch(
+            watch_row, text="Watch folders (hot reload)",
+            command=self._plugins_toggle_watch, font=(FONT_FAMILY, 11))
+        self._plugin_watch_switch.pack(side='left')
+        self._plugin_reload_button = ctk.CTkButton(
+            watch_row, text='Reload now', command=self._plugins_reload_now,
+            font=(FONT_FAMILY, 11), width=90)
+        self._plugin_reload_button.pack(side='right')
 
         self._label(right, 'Result', 'sub').pack(anchor='w')
         self._plugin_result = self._text_box(right, height=200)
@@ -166,6 +179,52 @@ class PluginsTabMixin:
 
         self._run_bg(work, on_result=done, on_error=failed,
                      status=f"Running {capability_id}...")
+
+    def _plugins_toggle_watch(self):
+        if self._plugin_watch_switch.get():
+            from ...plugins import get_plugin_registry
+            self._plugin_watcher = PluginWatcher(
+                get_plugin_registry(), on_event=self._on_plugin_watch_event,
+                interval=1.0)
+            self._plugin_watcher.start()
+            self._set_status("Watching plugin folders...")
+            return
+        if self._plugin_watcher is not None:
+            self._plugin_watcher.stop()
+            self._plugin_watcher = None
+        self._set_status("Stopped watching plugin folders")
+
+    def _on_plugin_watch_event(self, event):
+        self.after(0, lambda e=event: self._plugins_apply_watch_event(e))
+
+    def _plugins_apply_watch_event(self, event):
+        self._plugins_refresh_capabilities()
+        self._plugins_refresh_models()
+        detail = event.get("plugin") or event.get("directory", "")
+        self._set_status(f"Plugin {event.get('event', 'update')}: {detail}")
+
+    def _plugins_refresh_capabilities(self):
+        from ...plugins import get_plugin_registry
+        current = self._plugin_capability_menu.get()
+        self._plugin_descriptors = {
+            d.id: d for d in get_plugin_registry().list_capabilities()}
+        values = list(self._plugin_descriptors) or ["(no capabilities)"]
+        self._plugin_capability_menu.configure(values=values)
+        selected = (current if current in self._plugin_descriptors
+                    else self._plugins_initial_capability(self._plugin_descriptors))
+        self._plugin_capability_menu.set(selected or "(no capabilities)")
+        self._plugins_select_capability(selected)
+
+    def _plugins_reload_now(self):
+        watcher = self._plugin_watcher
+        if watcher is None:
+            from ...plugins import get_plugin_registry
+            watcher = PluginWatcher(get_plugin_registry())
+        events = watcher.scan()
+        self._plugins_refresh_capabilities()
+        self._plugins_refresh_models()
+        self._set_status(f"Reloaded: {len(events)} plugin event(s)")
+        return events
 
     def _plugins_refresh_models(self):
         from ...ml import get_model_registry

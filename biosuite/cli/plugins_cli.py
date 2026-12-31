@@ -7,6 +7,7 @@ sub-actions and JSON arguments rather than positional sequence operands.
     biosuite plugin list [--json]
     biosuite plugin load <directory>
     biosuite plugin run <capability_id> ['{"arg": "value"}' | -]
+    biosuite plugin watch [dirs...] [--interval N] [--once]
     biosuite ml list-models [--json]
     biosuite ml predict <model> <sequence>
     biosuite ml train <fasta> <labels> <output.npz> [--k N] [--alphabet ACGT]
@@ -15,6 +16,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from pathlib import Path
 from typing import List
 
@@ -22,7 +24,7 @@ __all__ = ["V8_COMMANDS", "dispatch_v8_command"]
 
 V8_COMMANDS = ("plugin", "ml")
 
-_PLUGIN_USAGE = "biosuite plugin list|load|run ..."
+_PLUGIN_USAGE = "biosuite plugin list|load|run|watch ..."
 _ML_USAGE = "biosuite ml list-models|predict|train ..."
 
 
@@ -57,16 +59,66 @@ def _cmd_plugin(argv: List[str]) -> int:
     if action == "load":
         if len(argv) != 2:
             return _usage("biosuite plugin load <directory>")
+        registry = get_plugin_registry()
+        directory = Path(argv[1])
         try:
-            manifest, plugin = load_plugin_from_directory(argv[1])
-            get_plugin_registry().register(plugin)
+            manifest, plugin = load_plugin_from_directory(directory)
+            registered = {row["name"] for row in registry.list_plugins()}
+            reloaded = manifest.name in registered
+            if reloaded:
+                registry.unregister(manifest.name)
+            registry.register(plugin, directory=directory)
         except PluginError as exc:
             print(f"Error: {exc}", file=sys.stderr)
             return 2
         capabilities = ", ".join(
             manifest.qualified_id(cap.id) for cap in manifest.capabilities)
-        print(f"Loaded plugin {manifest.name} {manifest.version}: {capabilities}")
+        verb = "Reloaded" if reloaded else "Loaded"
+        print(f"{verb} plugin {manifest.name} {manifest.version}: {capabilities}")
         return 0
+
+    if action == "watch":
+        directories: List[str] = []
+        once = False
+        interval = 2.0
+        index = 1
+        while index < len(argv):
+            token = argv[index]
+            if token == "--once":
+                once = True
+                index += 1
+            elif token == "--interval":
+                if index + 1 >= len(argv):
+                    return _usage("biosuite plugin watch [dirs...] [--interval N] [--once]")
+                try:
+                    interval = float(argv[index + 1])
+                except ValueError:
+                    print("Error: --interval must be a number", file=sys.stderr)
+                    return 2
+                index += 2
+            else:
+                directories.append(token)
+                index += 1
+        from biosuite.plugins import PluginWatcher
+
+        def report(event: dict) -> None:
+            detail = event.get("plugin") or event.get("directory", "")
+            print(f"{event['event']}: {detail}")
+
+        watcher = PluginWatcher(get_plugin_registry(),
+                                directories=directories or None,
+                                interval=interval, on_event=report)
+        if once:
+            if not watcher.scan():
+                print("No plugin changes.")
+            return 0
+        try:
+            while True:
+                watcher.scan()
+                time.sleep(interval)
+        except KeyboardInterrupt:
+            print("Stopped watching.")
+            return 0
 
     if action == "run":
         if len(argv) not in (2, 3):

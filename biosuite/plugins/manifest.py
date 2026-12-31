@@ -10,12 +10,13 @@ import json
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Dict, List, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from .errors import MANIFEST_INVALID, PluginError
 
 __all__ = [
     "API_VERSION",
+    "ISOLATION_MODES",
     "PERMISSION_DEFAULTS",
     "SAFETY_CLASSES",
     "UI_KINDS",
@@ -28,6 +29,7 @@ __all__ = [
 API_VERSION = "8.0"
 SAFETY_CLASSES = frozenset({"read_only", "file_output", "network", "unsafe"})
 UI_KINDS = frozenset({"menu", "tab", "form", "none"})
+ISOLATION_MODES = frozenset({"in_process", "worker"})
 PERMISSION_DEFAULTS: Dict[str, Any] = {
     "fs_scope": "none",
     "network": False,
@@ -37,6 +39,7 @@ PERMISSION_DEFAULTS: Dict[str, Any] = {
 _MANIFEST_KEYS = frozenset({
     "name", "version", "api_version", "description", "author",
     "capabilities", "ui", "permissions", "dependencies",
+    "isolation", "timeout_seconds", "memory_limit_mb",
 })
 _CAPABILITY_KEYS = frozenset({
     "id", "title", "summary", "input_schema", "output_schema",
@@ -121,6 +124,9 @@ class PluginManifest:
     ui: dict = field(default_factory=dict)
     permissions: dict = field(default_factory=dict)
     dependencies: Tuple[str, ...] = ()
+    isolation: str = "in_process"
+    timeout_seconds: float = 30.0
+    memory_limit_mb: Optional[int] = None
 
     def __post_init__(self) -> None:
         if not isinstance(self.name, str) or not _NAME_RE.match(self.name):
@@ -153,6 +159,20 @@ class PluginManifest:
         if not all(isinstance(dep, str) and dep.strip() for dep in deps):
             raise _invalid("manifest dependencies must be non-empty strings")
         object.__setattr__(self, "dependencies", deps)
+        self._validate_isolation_limits()
+
+    def _validate_isolation_limits(self) -> None:
+        if self.isolation not in ISOLATION_MODES:
+            raise _invalid(
+                f"manifest isolation {self.isolation!r} must be one of {sorted(ISOLATION_MODES)}")
+        timeout = self.timeout_seconds
+        if (isinstance(timeout, bool) or not isinstance(timeout, (int, float))
+                or timeout <= 0):
+            raise _invalid("manifest timeout_seconds must be a positive number")
+        limit = self.memory_limit_mb
+        if limit is not None and (
+                isinstance(limit, bool) or not isinstance(limit, int) or limit < 1):
+            raise _invalid("manifest memory_limit_mb must be a positive integer or null")
 
     def _validated_ui(self) -> dict:
         ui = self.ui
@@ -195,6 +215,9 @@ class PluginManifest:
             "ui": dict(self.ui),
             "permissions": dict(self.permissions),
             "dependencies": list(self.dependencies),
+            "isolation": self.isolation,
+            "timeout_seconds": self.timeout_seconds,
+            "memory_limit_mb": self.memory_limit_mb,
         }
 
 
@@ -245,6 +268,9 @@ def parse_manifest(data: Any) -> PluginManifest:
         ui=data.get("ui", {}),
         permissions=data.get("permissions", {}),
         dependencies=tuple(dependencies),
+        isolation=data.get("isolation", "in_process"),
+        timeout_seconds=data.get("timeout_seconds", 30.0),
+        memory_limit_mb=data.get("memory_limit_mb"),
     )
 
 

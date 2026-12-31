@@ -11,6 +11,7 @@ from __future__ import annotations
 import importlib.util
 import os
 import sys
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Callable, Dict, Iterable, List, Optional, Tuple
@@ -81,14 +82,20 @@ class PluginRegistry:
     """Registry of plugins and their capabilities (headless, no UI imports)."""
 
     def __init__(self) -> None:
+        self._lock = threading.RLock()
         self._plugins: Dict[str, CapabilityPlugin] = {}
         self._descriptors: Dict[str, CapabilityDescriptor] = {}
         self._handlers: Dict[str, Callable[..., Any]] = {}
+        self._directories: Dict[str, Optional[Path]] = {}
 
     # -- registration -------------------------------------------------------
 
-    def register(self, plugin: CapabilityPlugin) -> PluginManifest:
-        """Register *plugin* atomically: either every capability is wired or none is."""
+    def register(self, plugin: CapabilityPlugin, *,
+                 directory: Optional[Any] = None) -> PluginManifest:
+        """Register *plugin* atomically: either every capability is wired or none is.
+
+        *directory* is the plugin folder on disk; worker-isolated plugins require it.
+        """
         if not isinstance(plugin, CapabilityPlugin):
             raise PluginError(PLUGIN_LOAD_FAILED, "plugin must be a CapabilityPlugin instance")
         manifest = getattr(plugin, "manifest", None)
@@ -99,6 +106,10 @@ class PluginRegistry:
         if manifest.name in self._plugins:
             raise PluginError(
                 PLUGIN_LOAD_FAILED, f"plugin {manifest.name!r} is already registered")
+        if manifest.isolation == "worker" and directory is None:
+            raise PluginError(
+                PLUGIN_LOAD_FAILED,
+                f"plugin {manifest.name!r}: worker isolation requires a plugin directory")
         new_descriptors: Dict[str, CapabilityDescriptor] = {}
         new_handlers: Dict[str, Callable[..., Any]] = {}
         for cap in manifest.capabilities:
@@ -123,9 +134,11 @@ class PluginRegistry:
             )
             new_handlers[qualified] = method
         plugin.on_load()
-        self._plugins[manifest.name] = plugin
-        self._descriptors.update(new_descriptors)
-        self._handlers.update(new_handlers)
+        with self._lock:
+            self._plugins[manifest.name] = plugin
+            self._directories[manifest.name] = Path(directory) if directory is not None else None
+            self._descriptors.update(new_descriptors)
+            self._handlers.update(new_handlers)
         return manifest
 
     def register_class(self, plugin_class: type) -> PluginManifest:
@@ -144,19 +157,24 @@ class PluginRegistry:
 
     def unregister(self, name: str) -> None:
         """Remove a plugin and all of its capabilities."""
-        plugin = self._plugins.pop(name, None)
-        if plugin is None:
-            raise PluginError(CAPABILITY_NOT_FOUND, f"no plugin named {name!r} is registered")
+        with self._lock:
+            plugin = self._plugins.pop(name, None)
+            if plugin is None:
+                raise PluginError(
+                    CAPABILITY_NOT_FOUND, f"no plugin named {name!r} is registered")
+            self._directories.pop(name, None)
+            for qualified in [q for q, d in self._descriptors.items() if d.plugin == name]:
+                del self._descriptors[qualified]
+                del self._handlers[qualified]
         plugin.on_unload()
-        for qualified in [q for q, d in self._descriptors.items() if d.plugin == name]:
-            del self._descriptors[qualified]
-            del self._handlers[qualified]
 
     # -- queries ------------------------------------------------------------
 
     def list_plugins(self) -> List[dict]:
         """Return a JSON-ready summary of every registered plugin."""
-        manifests = sorted((p.manifest for p in self._plugins.values()), key=lambda m: m.name)
+        with self._lock:
+            manifests = sorted((p.manifest for p in self._plugins.values()),
+                               key=lambda m: m.name)
         return [self._plugin_view(manifest) for manifest in manifests]
 
     @staticmethod
@@ -175,11 +193,13 @@ class PluginRegistry:
 
     def list_capabilities(self) -> List[CapabilityDescriptor]:
         """Return every registered capability descriptor, sorted by id."""
-        return [self._descriptors[q] for q in sorted(self._descriptors)]
+        with self._lock:
+            return [self._descriptors[q] for q in sorted(self._descriptors)]
 
     def get_capability(self, capability_id: str) -> CapabilityDescriptor:
         """Return one descriptor or raise ``CAPABILITY_NOT_FOUND``."""
-        descriptor = self._descriptors.get(capability_id)
+        with self._lock:
+            descriptor = self._descriptors.get(capability_id)
         if descriptor is None:
             raise PluginError(
                 CAPABILITY_NOT_FOUND, f"unknown plugin capability {capability_id!r}")
@@ -195,9 +215,30 @@ class PluginRegistry:
 
     # -- invocation ---------------------------------------------------------
 
-    def invoke(self, capability_id: str, arguments: Optional[dict] = None) -> Any:
-        """Validate *arguments* against the input schema and run the handler."""
-        descriptor = self.get_capability(capability_id)
+    def invoke(self, capability_id: str, arguments: Optional[dict] = None, *,
+               _allow_worker: bool = True) -> Any:
+        """Validate *arguments* against the input schema and run the handler.
+
+        Capabilities of a plugin whose manifest sets ``isolation = "worker"``
+        run in a child process with the manifest's timeout and memory limit;
+        the worker child calls back with ``_allow_worker=False`` to run the
+        handler in-process.
+        """
+        with self._lock:
+            descriptor = self.get_capability(capability_id)
+            manifest = self._plugins[descriptor.plugin].manifest
+            worker_job = None
+            if _allow_worker and manifest.isolation == "worker":
+                worker_job = (self._directories[descriptor.plugin],
+                              manifest.timeout_seconds, manifest.memory_limit_mb)
+            else:
+                handler = self._handlers[capability_id]
+        if worker_job is not None:
+            from . import worker as _worker
+            directory, timeout, memory_limit = worker_job
+            return _worker.invoke_in_worker(
+                directory, capability_id, arguments,
+                timeout=timeout, memory_limit_mb=memory_limit)
         if arguments is None:
             arguments = {}
         if not isinstance(arguments, dict):
@@ -208,7 +249,6 @@ class PluginRegistry:
                 INVALID_ARGUMENTS,
                 "arguments do not satisfy the capability's input schema",
                 {"violations": violations})
-        handler = self._handlers[capability_id]
         try:
             return handler(**arguments)
         except PluginError:
@@ -298,7 +338,7 @@ def discover_plugins(registry: PluginRegistry,
                 continue
             try:
                 manifest, plugin = load_plugin_from_directory(child)
-                registry.register(plugin)
+                registry.register(plugin, directory=child)
             except PluginError as exc:
                 failures.append({"directory": str(child), "error": exc.to_dict()})
             else:

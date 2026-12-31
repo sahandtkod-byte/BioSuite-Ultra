@@ -158,10 +158,61 @@ def test_plugin_run_returns_one_when_the_capability_fails(monkeypatch, capsys):
     err = capsys.readouterr().err
     assert json.loads(err)["error"]["code"] == "CAPABILITY_FAILED"
 
+    def slow(_capability_id, _arguments):
+        raise plugins.PluginError("CAPABILITY_TIMEOUT", "too slow")
+
+    monkeypatch.setattr(plugins, "get_plugin_registry",
+                        lambda: _FakeRegistry(invoke=slow))
+    assert dispatch_v8_command("plugin", ["run", "plugin.x.y", "{}"]) == 1
+    err = capsys.readouterr().err
+    assert json.loads(err)["error"]["code"] == "CAPABILITY_TIMEOUT"
+
 
 def test_plugin_unknown_action_prints_usage(capsys):
     assert dispatch_v8_command("plugin", ["frobnicate"]) == 2
     assert "Usage: biosuite plugin list|load|run" in capsys.readouterr().err
+
+
+def test_plugin_load_twice_reloads_the_plugin(monkeypatch, tmp_path, capsys):
+    import biosuite.plugins as plugins
+
+    registry = plugins.PluginRegistry()
+    monkeypatch.setattr(plugins, "get_plugin_registry", lambda: registry)
+    directory = _write_plugin(tmp_path / "sample")
+    assert dispatch_v8_command("plugin", ["load", str(directory)]) == 0
+    assert "Loaded plugin sample" in capsys.readouterr().out
+    assert dispatch_v8_command("plugin", ["load", str(directory)]) == 0
+    assert "Reloaded plugin sample" in capsys.readouterr().out
+
+
+def test_plugin_watch_once_reports_changes_and_no_change(monkeypatch, tmp_path, capsys):
+    import biosuite.plugins as plugins
+
+    registry = plugins.PluginRegistry()
+    monkeypatch.setattr(plugins, "get_plugin_registry", lambda: registry)
+    _write_plugin(tmp_path / "sample")
+    empty = tmp_path / "empty"
+    empty.mkdir()
+    assert dispatch_v8_command("plugin", ["watch", str(tmp_path), "--once"]) == 0
+    assert "loaded: sample" in capsys.readouterr().out
+    assert dispatch_v8_command("plugin", ["watch", str(empty), "--once"]) == 0
+    assert "No plugin changes." in capsys.readouterr().out
+
+
+def test_plugin_watch_validates_interval_and_stops_on_interrupt(monkeypatch, tmp_path, capsys):
+    import biosuite.cli.plugins_cli as plugins_cli
+
+    assert dispatch_v8_command("plugin", ["watch", "--interval"]) == 2
+    assert "Usage: biosuite plugin watch" in capsys.readouterr().err
+    assert dispatch_v8_command("plugin", ["watch", "--interval", "abc"]) == 2
+    assert "--interval must be a number" in capsys.readouterr().err
+
+    def interrupt(_seconds):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(plugins_cli.time, "sleep", interrupt)
+    assert dispatch_v8_command("plugin", ["watch", str(tmp_path), "--interval", "0.5"]) == 0
+    assert "Stopped watching." in capsys.readouterr().out
 
 
 # ── ml list-models / predict / train ────────────────────────────────────────
@@ -288,3 +339,17 @@ def test_main_cli_dispatches_plugin_and_ml_commands(capsys):
     assert "plugin.ml.list_models" in capsys.readouterr().out
     assert main_cli(["ml", "list-models"]) == 0
     assert "dna_promoter_kmer" in capsys.readouterr().out
+
+
+def test_main_cli_accepts_flags_after_plugin_and_ml_commands(capsys):
+    assert main_cli(["plugin", "list", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)["api_version"] == "8.0"
+    assert main_cli(["ml", "list-models", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out)[0]["name"] == "dna_promoter_kmer"
+
+
+def test_main_cli_still_rejects_unknown_flags_for_regular_commands(capsys):
+    with pytest.raises(SystemExit) as excinfo:
+        main_cli(["gc", "ATCG", "--bogus"])
+    assert excinfo.value.code == 2
+    assert "unrecognized arguments" in capsys.readouterr().err

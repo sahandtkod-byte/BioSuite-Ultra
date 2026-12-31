@@ -287,3 +287,41 @@ def test_load_manifest_reads_json_and_reports_io_and_json_errors(tmp_path):
     broken.write_text("{not json", encoding="utf-8")
     with pytest.raises(PluginError, match="not valid JSON"):
         load_manifest(broken)
+
+
+def test_manifest_isolation_timeout_and_memory_defaults_and_overrides():
+    manifest = _manifest()
+    assert manifest.isolation == "in_process"
+    assert manifest.timeout_seconds == 30.0
+    assert manifest.memory_limit_mb is None
+    payload = manifest.to_dict()
+    assert payload["isolation"] == "in_process"
+    assert payload["timeout_seconds"] == 30.0
+    assert payload["memory_limit_mb"] is None
+
+    worker = _manifest(isolation="worker", timeout_seconds=5, memory_limit_mb=256)
+    assert worker.isolation == "worker"
+    assert worker.timeout_seconds == 5
+    assert worker.memory_limit_mb == 256
+    parsed = parse_manifest(_manifest_dict(
+        isolation="worker", timeout_seconds=2.5, memory_limit_mb=128))
+    assert parsed.isolation == "worker"
+    assert parsed.timeout_seconds == 2.5
+    assert parsed.memory_limit_mb == 128
+
+
+@pytest.mark.parametrize("overrides,match", [
+    ({"isolation": "container"}, "isolation"),
+    ({"timeout_seconds": 0}, "timeout_seconds"),
+    ({"timeout_seconds": -1}, "timeout_seconds"),
+    ({"timeout_seconds": True}, "timeout_seconds"),
+    ({"timeout_seconds": "5"}, "timeout_seconds"),
+    ({"memory_limit_mb": 0}, "memory_limit_mb"),
+    ({"memory_limit_mb": -4}, "memory_limit_mb"),
+    ({"memory_limit_mb": True}, "memory_limit_mb"),
+    ({"memory_limit_mb": "64"}, "memory_limit_mb"),
+])
+def test_manifest_rejects_invalid_isolation_and_limits(overrides, match):
+    with pytest.raises(PluginError, match=match) as excinfo:
+        _manifest(**overrides)
+    assert excinfo.value.code == MANIFEST_INVALID

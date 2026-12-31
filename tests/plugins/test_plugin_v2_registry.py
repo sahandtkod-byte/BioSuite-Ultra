@@ -284,3 +284,23 @@ def test_invoke_reports_a_mutated_invalid_schema_as_manifest_error():
     with pytest.raises(PluginError) as excinfo:
         registry.invoke("plugin.demo.echo", {"text": "hi"})
     assert excinfo.value.code == MANIFEST_INVALID
+
+
+def test_worker_isolation_requires_a_plugin_directory():
+    class WorkerPlugin(CapabilityPlugin):
+        manifest = PluginManifest(
+            name="worker_plugin", version="0.1.0", description="Worker plugin.",
+            author="BioSuite Ultra",
+            capabilities=(_cap("ping", "ping", EMPTY_SCHEMA),),
+            isolation="worker",
+        )
+
+        def ping(self):
+            return {"pong": True}
+
+    registry = PluginRegistry()
+    with pytest.raises(PluginError, match="worker isolation requires a plugin directory"):
+        registry.register(WorkerPlugin())
+    assert registry.list_capabilities() == []
+    with pytest.raises(PluginError, match="worker isolation requires a plugin directory"):
+        registry.register_class(WorkerPlugin)
