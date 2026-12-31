@@ -23,7 +23,7 @@ engines and network access are opt-in.
 | A reproducible pipeline | Python API + provenance + `workflow` / `batch` capabilities |
 
 **At a glance:** 47 analysis modules · 341 catalogued capabilities (306 invocable) · 45 REST
-routes · 12 MCP tools · 11 GUI tabs · 106 public plotting functions · 10,872 tests at 100.00%
+routes · 12 MCP tools · 11 GUI tabs · 106 public plotting functions · 11,013 tests at 100.00%
 branch coverage · Python 3.10-3.13 · MIT.
 
 All 341 catalogued capabilities are described with exact JSON Schemas; 306 are invocable (225
@@ -448,8 +448,8 @@ list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `secu
 
 | Check | Result in the verified v7.3.0 release run |
 |---|---|
-| Tests — Windows 10, Python 3.10.22 (local release gate, 4 workers) | 10,872 passed, 24 skipped, 0 failed. CI runs the full suite on 3.10, 3.11, 3.12 and 3.13 under Xvfb; the local gate ran with Tk 8.6, so the GUI tests executed |
-| Statement and branch coverage of `biosuite/` | 100.00% — 24,462 statements, 7,952 branches, nothing partial |
+| Tests — Windows 10, Python 3.10.22 (local release gate, 4 workers) | 11,013 passed, 24 skipped, 0 failed. CI runs the full suite on 3.10, 3.11, 3.12 and 3.13 under Xvfb; the local gate ran with Tk 8.6, so the GUI tests executed |
+| Statement and branch coverage of `biosuite/` | 100.00% — 25,145 statements, 8,170 branches, nothing partial |
 | Security regression suite (both `security` job lists) | 259 tests — 83 collected from `tests/api/test_api_security_regression.py`, `test_api_auth_security.py`, `test_api_startup_security.py`, `tests/cli/test_cli_safety.py`, `tests/core/test_temp_file_safety.py` and 176 from `tests/core/test_input_validation.py`, `test_popgen_precision.py`, `test_alignment_ordering.py`, `test_reproducibility.py`, `test_logging.py`, `tests/test_documentation_accuracy.py` |
 | Ruff (`E9,F,B` as a hard gate) | passed |
 | Package build (`build` + `twine check`) | passed |
