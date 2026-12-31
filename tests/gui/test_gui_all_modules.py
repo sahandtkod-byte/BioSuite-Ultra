@@ -754,6 +754,8 @@ class TestAllFramesRegistered:
                    '_build_trimming_frame', '_build_quant_frame', '_build_singlecell_frame',
                    '_build_structure_frame', '_build_assembly_frame', '_build_metagenomics_frame',
                    '_build_crispr_frame', '_build_popgen_frame', '_build_ml_frame',
+                   '_build_plugins_frame',
+                   '_build_plugins_frame',
                    '_build_orftools_frame', '_build_databases_frame', '_build_fileformats_frame',
                    '_build_apikey_frame', '_build_help_frame', '_build_upset_frame',
                    '_build_genomebrowser_frame', '_build_conservation_frame',

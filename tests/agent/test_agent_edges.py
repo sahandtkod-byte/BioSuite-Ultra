@@ -91,7 +91,7 @@ def test_engine_gate_and_timeout_refusals(monkeypatch):
     with pytest.raises(errors.AgentError) as excinfo:
         invoker.invoke_capability("sequence.gc_content", {"seq": "ATCG"}, timeout=0)
     assert excinfo.value.code == "INVALID_ARGUMENTS"
-    assert invoker.capability_count()[0] == 341
+    assert invoker.capability_count()[0] == 343
 
 
 def test_missing_engines_reports_absent_packages_and_present_engines(monkeypatch):

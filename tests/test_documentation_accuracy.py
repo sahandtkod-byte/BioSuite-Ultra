@@ -179,7 +179,7 @@ def test_restriction_enzyme_count_is_correct():
 def test_gui_tab_count_is_correct():
     tabs = REPO / "biosuite" / "gui" / "tabs"
     count = len([p for p in tabs.glob("*.py") if p.name != "__init__.py"])
-    assert count == 11, f"GUI tab count changed to {count}; update the docs"
+    assert count == 12, f"GUI tab count changed to {count}; update the docs"
 
 
 _MENU_LABEL = re.compile(r"\{[A-Z]\}\{[A-Z]\} ?([a-z0-9]{1,3})\{R\}")

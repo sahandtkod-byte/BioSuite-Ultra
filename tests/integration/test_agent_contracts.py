@@ -156,6 +156,7 @@ def test_the_documented_surface_counts_match_the_cli():
     doc = (REPO / "docs" / "for_agents.md").read_text(encoding="utf-8")
     measured = len(COMMAND_REGISTRY)
     assert measured == 22, f"subcommand count changed to {measured}; update the docs"
-    assert f"{measured} documented subcommands" in doc
+    from biosuite.cli.plugins_cli import V8_COMMANDS
+    assert f"{measured + len(V8_COMMANDS)} documented subcommands" in doc
     assert {"manifest", "doctor"} <= set(COMMAND_REGISTRY)
     assert "117 options" in doc

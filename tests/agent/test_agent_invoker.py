@@ -290,8 +290,8 @@ def test_search_paginates_with_an_offset():
     assert second["capabilities"] == \
         invoker.search_capabilities("", limit=10)["capabilities"][5:]
     deep = invoker.search_capabilities("", limit=50, offset=340)
-    assert deep["returned"] == 1
-    assert deep["total_matches"] == 341
+    assert deep["returned"] == 3
+    assert deep["total_matches"] == 343
     failure(lambda: invoker.search_capabilities("", offset=-1), "INVALID_ARGUMENTS")
     failure(lambda: invoker.search_capabilities("", offset=True), "INVALID_ARGUMENTS")
 

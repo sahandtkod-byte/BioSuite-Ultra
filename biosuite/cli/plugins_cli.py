@@ -1,0 +1,193 @@
+"""Human CLI for the headless plugin registry and offline ML models.
+
+Like the agent gateway commands, these subcommands live outside
+``COMMAND_REGISTRY`` (the pinned v7.0.1 human command set): they take
+sub-actions and JSON arguments rather than positional sequence operands.
+
+    biosuite plugin list [--json]
+    biosuite plugin load <directory>
+    biosuite plugin run <capability_id> ['{"arg": "value"}' | -]
+    biosuite ml list-models [--json]
+    biosuite ml predict <model> <sequence>
+    biosuite ml train <fasta> <labels> <output.npz> [--k N] [--alphabet ACGT]
+"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+from typing import List
+
+__all__ = ["V8_COMMANDS", "dispatch_v8_command"]
+
+V8_COMMANDS = ("plugin", "ml")
+
+_PLUGIN_USAGE = "biosuite plugin list|load|run ..."
+_ML_USAGE = "biosuite ml list-models|predict|train ..."
+
+
+def _usage(text: str) -> int:
+    print(f"Usage: {text}", file=sys.stderr)
+    return 2
+
+
+def _cmd_plugin(argv: List[str]) -> int:
+    from biosuite.plugins import (
+        PluginError,
+        get_plugin_registry,
+        load_plugin_from_directory,
+    )
+
+    if not argv or argv[0] == "list":
+        registry = get_plugin_registry()
+        if "--json" in argv[1:]:
+            print(json.dumps(registry.manifest(), indent=2))
+            return 0
+        plugins = registry.list_plugins()
+        if not plugins:
+            print("No plugins registered.")
+            return 0
+        for row in plugins:
+            print(f"{row['name']} {row['version']}  ({row['description']})")
+            for capability in row["capabilities"]:
+                print(f"  {capability}")
+        return 0
+
+    action = argv[0]
+    if action == "load":
+        if len(argv) != 2:
+            return _usage("biosuite plugin load <directory>")
+        try:
+            manifest, plugin = load_plugin_from_directory(argv[1])
+            get_plugin_registry().register(plugin)
+        except PluginError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        capabilities = ", ".join(
+            manifest.qualified_id(cap.id) for cap in manifest.capabilities)
+        print(f"Loaded plugin {manifest.name} {manifest.version}: {capabilities}")
+        return 0
+
+    if action == "run":
+        if len(argv) not in (2, 3):
+            return _usage(
+                "biosuite plugin run <capability_id> ['{\"arg\": \"value\"}' | -]")
+        arguments = {}
+        if len(argv) == 3:
+            raw = sys.stdin.read() if argv[2] == "-" else argv[2]
+            try:
+                arguments = json.loads(raw)
+            except json.JSONDecodeError as exc:
+                print(f"Error: arguments are not valid JSON: {exc}", file=sys.stderr)
+                return 2
+            if not isinstance(arguments, dict):
+                print("Error: arguments must be a JSON object", file=sys.stderr)
+                return 2
+        try:
+            result = get_plugin_registry().invoke(argv[1], arguments)
+        except PluginError as exc:
+            print(json.dumps(exc.to_dict(), indent=2), file=sys.stderr)
+            return 2 if exc.status in (400, 404, 422) else 1
+        print(json.dumps(result, indent=2))
+        return 0
+
+    return _usage(_PLUGIN_USAGE)
+
+
+def _parse_train_args(argv: List[str]):
+    """Split ``train`` arguments into positionals and ``--k`` / ``--alphabet``."""
+    k = 4
+    alphabet = "ACGT"
+    positional: List[str] = []
+    index = 0
+    while index < len(argv):
+        token = argv[index]
+        if token == "--k" and index + 1 < len(argv):
+            try:
+                k = int(argv[index + 1])
+            except ValueError:
+                return None, None, None, "Error: --k must be an integer"
+            index += 2
+        elif token == "--alphabet" and index + 1 < len(argv):
+            alphabet = argv[index + 1]
+            index += 2
+        else:
+            positional.append(token)
+            index += 1
+    return k, alphabet, positional, None
+
+
+def _cmd_ml(argv: List[str]) -> int:
+    if not argv:
+        return _usage(_ML_USAGE)
+    action = argv[0]
+
+    if action == "list-models":
+        from biosuite.ml import get_model_registry
+        models = get_model_registry().list_models()
+        if "--json" in argv[1:]:
+            print(json.dumps(models, indent=2))
+            return 0
+        for model in models:
+            metrics = model["card"]["metrics"]
+            print(f"{model['name']} {model['version']}  task={model['task']}  "
+                  f"labels={','.join(model['labels'])}  "
+                  f"accuracy={metrics.get('accuracy')}  roc_auc={metrics.get('roc_auc')}")
+        return 0
+
+    if action == "predict":
+        if len(argv) != 3:
+            return _usage("biosuite ml predict <model> <sequence>")
+        from biosuite.ml import ModelNotFoundError, get_model_registry
+        try:
+            prediction = get_model_registry().predict(argv[1], argv[2])
+        except (ModelNotFoundError, ValueError) as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        print(json.dumps(prediction.to_dict(), indent=2))
+        return 0
+
+    if action == "train":
+        k, alphabet, positional, error = _parse_train_args(argv[1:])
+        if error is not None:
+            print(error, file=sys.stderr)
+            return 2
+        if len(positional) != 3:
+            return _usage(
+                "biosuite ml train <fasta> <labels> <output.npz> [--k N] [--alphabet ACGT]")
+        from biosuite.core.sequence import read_fasta
+        from biosuite.ml import fit_and_save
+        records = read_fasta(positional[0])
+        if not records:
+            print(f"Error: could not read FASTA records from {positional[0]}",
+                  file=sys.stderr)
+            return 2
+        label_path = Path(positional[1])
+        if not label_path.is_file():
+            print(f"Error: labels file not found: {label_path}", file=sys.stderr)
+            return 2
+        labels = [line.strip() for line in
+                  label_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+        if len(labels) != len(records):
+            print(f"Error: {len(records)} FASTA records but {len(labels)} labels",
+                  file=sys.stderr)
+            return 2
+        output = Path(positional[2])
+        try:
+            metadata = fit_and_save(output, [seq for _header, seq in records], labels,
+                                    k=k, alphabet=alphabet, name=output.stem)
+        except ValueError as exc:
+            print(f"Error: {exc}", file=sys.stderr)
+            return 2
+        print(f"Saved {output} ({output.stat().st_size} bytes); "
+              f"metrics: {json.dumps(metadata['card']['metrics'])}")
+        return 0
+
+    return _usage(_ML_USAGE)
+
+
+def dispatch_v8_command(command: str, argv: List[str]) -> int:
+    """Run a ``plugin`` or ``ml`` subcommand and return a process exit code."""
+    if command == "plugin":
+        return _cmd_plugin(list(argv))
+    return _cmd_ml(list(argv))
