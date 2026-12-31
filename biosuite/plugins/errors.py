@@ -1,0 +1,60 @@
+"""Structured errors for the headless plugin registry (stdlib only).
+
+Every failure raised by the plugin layer carries a stable machine code and
+JSON-serialisable details, mirroring the error envelope used by the agent
+gateway so a CLI, GUI or REST caller can render the same document.
+"""
+from __future__ import annotations
+
+from typing import Any, Optional
+
+__all__ = [
+    "CAPABILITY_FAILED",
+    "CAPABILITY_NOT_FOUND",
+    "INVALID_ARGUMENTS",
+    "MANIFEST_INVALID",
+    "PLUGIN_LOAD_FAILED",
+    "STATUS_BY_CODE",
+    "PluginError",
+]
+
+MANIFEST_INVALID = "MANIFEST_INVALID"
+PLUGIN_LOAD_FAILED = "PLUGIN_LOAD_FAILED"
+CAPABILITY_NOT_FOUND = "CAPABILITY_NOT_FOUND"
+INVALID_ARGUMENTS = "INVALID_ARGUMENTS"
+CAPABILITY_FAILED = "CAPABILITY_FAILED"
+
+STATUS_BY_CODE = {
+    MANIFEST_INVALID: 400,
+    PLUGIN_LOAD_FAILED: 500,
+    CAPABILITY_NOT_FOUND: 404,
+    INVALID_ARGUMENTS: 422,
+    CAPABILITY_FAILED: 500,
+}
+
+
+class PluginError(Exception):
+    """A plugin-layer failure with a stable code and JSON-ready details."""
+
+    def __init__(self, code: str, message: str, details: Optional[Any] = None) -> None:
+        if code not in STATUS_BY_CODE:
+            raise ValueError(f"unknown plugin error code: {code!r}")
+        super().__init__(message)
+        self.code = code
+        self.message = message
+        self.details = details
+
+    @property
+    def status(self) -> int:
+        """HTTP-style status bound to this code."""
+        return STATUS_BY_CODE[self.code]
+
+    def to_dict(self) -> dict:
+        """Return the shared ``{"error": {"code", "message", "details"}}`` envelope."""
+        document: dict = {"code": self.code, "message": self.message}
+        if self.details is not None:
+            document["details"] = self.details
+        return {"error": document}
+
+    def __str__(self) -> str:
+        return f"{self.code}: {self.message}"
