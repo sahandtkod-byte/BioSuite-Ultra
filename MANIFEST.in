@@ -6,3 +6,4 @@ include requirements.txt
 include pyproject.toml
 recursive-include biosuite *.py
 recursive-include biosuite *.json
+recursive-include biosuite *.npz
