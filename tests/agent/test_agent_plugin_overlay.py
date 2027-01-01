@@ -10,7 +10,8 @@ from biosuite.agent.errors import AgentError
 from biosuite.capabilities import plugin_overlay
 from biosuite.plugins import CapabilityDescriptor, PluginError
 
-PROMOTER = "TGGTGTTAACCTTACTATACTGGGCGGCCGGGGTTTGGCTATAAAGAACAAGTCTTTGCGCCCATAAATGTAGCCAGTGA"
+MODEL = "primate_splice_site_kmer"
+DONOR = "TTCTACTTCAGGCAGTGTCGTGGGCATCAGGTGAGTGAGTCAAGGCAGTGGGGAGGTAGC"
 
 
 def _descriptor(plugin="t", local_id="run", safety="read_only", schema=None):
@@ -126,13 +127,12 @@ def test_invoke_plugin_capability_returns_an_agent_outcome():
     assert outcome["lossless"] is True
     assert outcome["safety_class"] == "read_only"
     assert outcome["elapsed_ms"] >= 0.0
-    assert [m["name"] for m in outcome["result"]["models"]] == [
-        "dna_promoter_kmer", "protein_hydrophobicity_kmer"]
+    assert [m["name"] for m in outcome["result"]["models"]] == [MODEL]
 
     prediction = invoker.invoke_capability(
         "plugin.ml.predict_sequence",
-        {"sequence": PROMOTER, "model": "dna_promoter_kmer"})
-    assert prediction["result"]["label"] == "promoter_like"
+        {"sequence": DONOR, "model": MODEL})
+    assert prediction["result"]["label"] == "donor"
     assert prediction["engine"] == "plugin"
 
 
@@ -158,7 +158,7 @@ def test_invoke_plugin_capability_reports_argument_errors():
 
     with pytest.raises(AgentError) as excinfo:
         invoker.invoke_capability(
-            "plugin.ml.predict_sequence", {"sequence": "ACGTZZ", "model": "dna_promoter_kmer"})
+            "plugin.ml.predict_sequence", {"sequence": "ACGTZZ", "model": MODEL})
     assert excinfo.value.code == "INVALID_ARGUMENTS"
 
     assert invoker.invoke_capability("plugin.ml.list_models", {}, timeout=5)["engine"] == "plugin"

@@ -18,6 +18,7 @@ __all__ = [
     "PLUGIN_LOAD_FAILED",
     "STATUS_BY_CODE",
     "PluginError",
+    "error_document",
 ]
 
 MANIFEST_INVALID = "MANIFEST_INVALID"
@@ -39,6 +40,14 @@ STATUS_BY_CODE = {
 }
 
 
+def error_document(code: str, message: str, details: Optional[Any] = None) -> dict:
+    """Build the shared ``{"error": {"code", "message", "details"}}`` envelope."""
+    document: dict = {"code": code, "message": message}
+    if details is not None:
+        document["details"] = details
+    return {"error": document}
+
+
 class PluginError(Exception):
     """A plugin-layer failure with a stable code and JSON-ready details."""
 
@@ -57,10 +66,7 @@ class PluginError(Exception):
 
     def to_dict(self) -> dict:
         """Return the shared ``{"error": {"code", "message", "details"}}`` envelope."""
-        document: dict = {"code": self.code, "message": self.message}
-        if self.details is not None:
-            document["details"] = self.details
-        return {"error": document}
+        return error_document(self.code, self.message, self.details)
 
     def __str__(self) -> str:
         return f"{self.code}: {self.message}"

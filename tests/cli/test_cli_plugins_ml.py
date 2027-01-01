@@ -10,7 +10,8 @@ import pytest
 from biosuite.cli.menu import main_cli
 from biosuite.cli.plugins_cli import V8_COMMANDS, dispatch_v8_command
 
-PROMOTER = "TGGTGTTAACCTTACTATACTGGGCGGCCGGGGTTTGGCTATAAAGAACAAGTCTTTGCGCCCATAAATGTAGCCAGTGA"
+MODEL = "primate_splice_site_kmer"
+DONOR_SEQUENCE = "TTCTACTTCAGGCAGTGTCGTGGGCATCAGGTGAGTGAGTCAAGGCAGTGGGGAGGTAGC"
 PLUGIN_JSON = {
     "name": "sample",
     "version": "0.2.0",
@@ -113,10 +114,10 @@ def test_plugin_load_registers_a_directory_and_run_invokes_it(monkeypatch, tmp_p
 
 
 def test_plugin_run_reads_arguments_from_stdin(monkeypatch, capsys):
-    payload = {"sequence": PROMOTER, "model": "dna_promoter_kmer"}
+    payload = {"sequence": DONOR_SEQUENCE, "model": MODEL}
     monkeypatch.setattr(sys, "stdin", io.StringIO(json.dumps(payload)))
     assert dispatch_v8_command("plugin", ["run", "plugin.ml.predict_sequence", "-"]) == 0
-    assert json.loads(capsys.readouterr().out)["label"] == "promoter_like"
+    assert json.loads(capsys.readouterr().out)["label"] == "donor"
 
 
 def test_plugin_load_reports_errors_and_usage(capsys, tmp_path):
@@ -124,7 +125,8 @@ def test_plugin_load_reports_errors_and_usage(capsys, tmp_path):
     assert "Usage: biosuite plugin load" in capsys.readouterr().err
 
     assert dispatch_v8_command("plugin", ["load", str(tmp_path / "missing")]) == 2
-    assert "Error:" in capsys.readouterr().err
+    error = json.loads(capsys.readouterr().err)
+    assert error["error"]["code"] in {"PLUGIN_LOAD_FAILED", "MANIFEST_INVALID"}
 
 
 def test_plugin_run_reports_argument_and_capability_errors(capsys):
@@ -220,29 +222,33 @@ def test_plugin_watch_validates_interval_and_stops_on_interrupt(monkeypatch, tmp
 def test_ml_list_models_text_and_json(capsys):
     assert dispatch_v8_command("ml", ["list-models"]) == 0
     out = capsys.readouterr().out
-    assert "dna_promoter_kmer" in out
-    assert "protein_hydrophobicity_kmer" in out
+    assert MODEL in out
+    assert "accuracy=0.8887" in out
+    assert "roc_auc=0.9564" in out
 
     assert dispatch_v8_command("ml", ["list-models", "--json"]) == 0
     models = json.loads(capsys.readouterr().out)
-    assert [m["name"] for m in models] == [
-        "dna_promoter_kmer", "protein_hydrophobicity_kmer"]
+    assert [m["name"] for m in models] == [MODEL]
 
 
 def test_ml_predict_success_and_errors(capsys):
-    assert dispatch_v8_command("ml", ["predict", "dna_promoter_kmer", PROMOTER]) == 0
+    assert dispatch_v8_command("ml", ["predict", MODEL, DONOR_SEQUENCE]) == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["label"] == "promoter_like"
-    assert payload["model"] == "dna_promoter_kmer"
+    assert payload["label"] == "donor"
+    assert payload["model"] == MODEL
 
-    assert dispatch_v8_command("ml", ["predict", "dna_promoter_kmer"]) == 2
+    assert dispatch_v8_command("ml", ["predict", MODEL]) == 2
     assert "Usage: biosuite ml predict" in capsys.readouterr().err
 
     assert dispatch_v8_command("ml", ["predict", "no_such_model", "ACGT"]) == 2
-    assert "unknown model" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "unknown model" in err
+    assert json.loads(err)["error"]["code"] == "INVALID_ARGUMENTS"
 
-    assert dispatch_v8_command("ml", ["predict", "dna_promoter_kmer", "ACGTZZ"]) == 2
-    assert "outside the alphabet" in capsys.readouterr().err
+    assert dispatch_v8_command("ml", ["predict", MODEL, "ACGTZZ"]) == 2
+    err = capsys.readouterr().err
+    assert "outside the alphabet" in err
+    assert json.loads(err)["error"]["code"] == "INVALID_ARGUMENTS"
 
 
 def _training_files(tmp_path):
@@ -338,14 +344,14 @@ def test_main_cli_dispatches_plugin_and_ml_commands(capsys):
     assert main_cli(["plugin", "list"]) == 0
     assert "plugin.ml.list_models" in capsys.readouterr().out
     assert main_cli(["ml", "list-models"]) == 0
-    assert "dna_promoter_kmer" in capsys.readouterr().out
+    assert MODEL in capsys.readouterr().out
 
 
 def test_main_cli_accepts_flags_after_plugin_and_ml_commands(capsys):
     assert main_cli(["plugin", "list", "--json"]) == 0
     assert json.loads(capsys.readouterr().out)["api_version"] == "8.0"
     assert main_cli(["ml", "list-models", "--json"]) == 0
-    assert json.loads(capsys.readouterr().out)[0]["name"] == "dna_promoter_kmer"
+    assert json.loads(capsys.readouterr().out)[0]["name"] == MODEL
 
 
 def test_main_cli_still_rejects_unknown_flags_for_regular_commands(capsys):

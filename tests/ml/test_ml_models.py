@@ -17,10 +17,15 @@ from biosuite.ml import (
     save_model,
 )
 
-PROMOTER_SEQUENCE = "TGGTGTTAACCTTACTATACTGGGCGGCCGGGGTTTGGCTATAAAGAACAAGTCTTTGCGCCCATAAATGTAGCCAGTGA"
-BACKGROUND_SEQUENCE = "CGTGTTACACAGATGCCGCAAGGTAAGGTAGTTCCCAGGGTGTATGCGATGATCAGAGTATGCAAACTGAGCTTTGAGCT"
-HYDROPHOBIC_PEPTIDE = "AVLIFWMAVLIFWMAVLIFWMAVLIFWMAVLIFWMAAVV"
-POLAR_PEPTIDE = "DEQKRHDEQKRHDEQKRHDEQKRHDEQKRHDEQKRHDEQK"
+MODEL = "primate_splice_site_kmer"
+DONOR_SEQUENCE = (
+    "TTCTACTTCAGGCAGTGTCGTGGGCATCAGGTGAGTGAGTCAAGGCAGTGGGGAGGTAGC")
+ACCEPTOR_SEQUENCE = (
+    "GTCTCTCTCTCTCTCTCTCTTTCTCTGCAGGTTCTCCCCATGACACCACCTGAACGTCTC")
+DONOR_SEQUENCE_2 = (
+    "AAGCTGAGAGTGGACCCTGTCAACTTCAAGGTGAGCCACCAGTCGGGTGGGGAGGGTGAG")
+ACCEPTOR_SEQUENCE_2 = (
+    "TAATGATCCTGTCCTTTTCTATTTTCACAGCCTCTCCTCCTCCCAGTTCTCCTCTGGATC")
 
 
 def _metadata(name="toy", k=2, alphabet="ACGT", labels=None, threshold=0.5):
@@ -43,8 +48,7 @@ def _metadata(name="toy", k=2, alphabet="ACGT", labels=None, threshold=0.5):
 
 def test_builtin_weights_exist_and_stay_under_the_size_budget():
     files = sorted(WEIGHTS_DIR.glob("*.npz"))
-    assert [path.name for path in files] == [
-        "dna_promoter_kmer.npz", "protein_hydrophobicity_kmer.npz"]
+    assert [path.name for path in files] == [f"{MODEL}.npz"]
     for path in files:
         assert 0 < path.stat().st_size < MAX_MODEL_BYTES
         assert path.stat().st_size < 100_000  # well below the 1 MB ceiling
@@ -53,22 +57,24 @@ def test_builtin_weights_exist_and_stay_under_the_size_budget():
 def test_registry_lists_builtin_models_with_complete_cards():
     registry = ModelRegistry()
     models = registry.list_models()
-    assert [model["name"] for model in models] == [
-        "dna_promoter_kmer", "protein_hydrophobicity_kmer"]
+    assert [model["name"] for model in models] == [MODEL]
     for model in models:
-        assert model["version"] == "0.1.0"
-        assert model["task"].endswith("_demo")
-        assert len(model["labels"]) == 2
-        assert set(model["card"]) == {"training_data", "metrics", "limitations", "license"}
+        assert model["version"] == "1.0.0"
+        assert model["task"] == "splice_site_classification"
+        assert model["labels"] == ["acceptor", "donor"]
+        assert {"training_data", "metrics", "limitations", "license"} <= set(model["card"])
         assert 0.0 <= model["card"]["metrics"]["accuracy"] <= 1.0
         assert 0.0 <= model["card"]["metrics"]["roc_auc"] <= 1.0
-        assert "synthetic" in model["card"]["training_data"]
+        assert model["card"]["metrics"]["n_total"] == 1527
+        assert "UCI Machine Learning Repository" in model["card"]["training_data"]
+        assert "not a clinical" in model["card"]["limitations"]
+        assert "Towell" in model["card"]["citation"]
 
 
 def test_registry_get_caches_models_and_rejects_unknown_names():
     registry = ModelRegistry()
-    first = registry.get("dna_promoter_kmer")
-    second = registry.get("dna_promoter_kmer")
+    first = registry.get(MODEL)
+    second = registry.get(MODEL)
     assert first is second
     with pytest.raises(ModelNotFoundError, match="unknown model"):
         registry.get("no_such_model")
@@ -89,32 +95,28 @@ def test_registry_handles_missing_and_custom_weight_directories(tmp_path):
 
 def test_registry_predict_delegates_to_the_named_model():
     registry = ModelRegistry()
-    prediction = registry.predict("dna_promoter_kmer", PROMOTER_SEQUENCE)
-    assert prediction.label == "promoter_like"
+    prediction = registry.predict(MODEL, DONOR_SEQUENCE)
+    assert prediction.label == "donor"
 
 
-def test_builtin_dna_model_classifies_promoter_and_background_sequences():
-    model = ModelRegistry().get("dna_promoter_kmer")
-    promoter = model.predict(PROMOTER_SEQUENCE)
-    assert promoter.label == "promoter_like"
-    assert promoter.abstained is False
-    assert promoter.probability == pytest.approx(promoter.scores["promoter_like"])
-    assert promoter.scores["background"] + promoter.scores["promoter_like"] == pytest.approx(1.0)
-    assert promoter.to_dict() == {
-        "model": "dna_promoter_kmer", "label": "promoter_like",
-        "probability": promoter.probability, "abstained": False,
-        "scores": dict(promoter.scores),
+def test_builtin_splice_model_classifies_donor_and_acceptor_sequences():
+    model = ModelRegistry().get(MODEL)
+    donor = model.predict(DONOR_SEQUENCE)
+    assert donor.label == "donor"
+    assert donor.abstained is False
+    assert donor.probability == pytest.approx(donor.scores["donor"])
+    assert donor.scores["acceptor"] + donor.scores["donor"] == pytest.approx(1.0)
+    assert donor.to_dict() == {
+        "model": MODEL, "label": "donor",
+        "probability": donor.probability, "abstained": False,
+        "scores": dict(donor.scores),
     }
+    assert model.predict(DONOR_SEQUENCE_2).label == "donor"
 
-    background = model.predict(BACKGROUND_SEQUENCE)
-    assert background.label == "background"
-    assert background.probability == pytest.approx(background.scores["background"])
-
-
-def test_builtin_protein_model_classifies_hydrophobic_and_polar_peptides():
-    model = ModelRegistry().get("protein_hydrophobicity_kmer")
-    assert model.predict(HYDROPHOBIC_PEPTIDE).label == "transmembrane_like"
-    assert model.predict(POLAR_PEPTIDE).label == "soluble_like"
+    acceptor = model.predict(ACCEPTOR_SEQUENCE)
+    assert acceptor.label == "acceptor"
+    assert acceptor.probability == pytest.approx(acceptor.scores["acceptor"])
+    assert model.predict(ACCEPTOR_SEQUENCE_2).label == "acceptor"
 
 
 def _sign_weights():
@@ -155,24 +157,20 @@ def test_predict_uses_default_threshold_when_metadata_omits_it():
 
 
 def test_explain_returns_top_contributing_kmers_for_label_one():
-    model = ModelRegistry().get("dna_promoter_kmer")
-    top = model.explain(PROMOTER_SEQUENCE, top_n=3)
+    model = ModelRegistry().get(MODEL)
+    top = model.explain(DONOR_SEQUENCE, top_n=3)
     assert len(top) == 3
-    assert top[0]["kmer"] in {"TATA", "TAAA", "ATAA"}
+    assert all(len(entry["kmer"]) == 5 for entry in top)
+    assert all(set(entry["kmer"]) <= set("ACGT") for entry in top)
     contributions = [entry["contribution"] for entry in top]
     assert contributions == sorted(contributions, reverse=True)
-
-    protein = ModelRegistry().get("protein_hydrophobicity_kmer")
-    peptide_top = protein.explain(HYDROPHOBIC_PEPTIDE, top_n=2)
-    assert all(len(entry["kmer"]) == 2 for entry in peptide_top)
-    assert all(ch in "ACDEFGHIKLMNPQRSTVWY" for entry in peptide_top for ch in entry["kmer"])
 
 
 @pytest.mark.parametrize("top_n", [0, -1, True, "3"])
 def test_explain_rejects_invalid_top_n(top_n):
-    model = ModelRegistry().get("dna_promoter_kmer")
+    model = ModelRegistry().get(MODEL)
     with pytest.raises(ValueError, match="top_n must be a positive integer"):
-        model.explain(PROMOTER_SEQUENCE, top_n=top_n)
+        model.explain(DONOR_SEQUENCE, top_n=top_n)
 
 
 def test_from_file_rejects_weights_that_do_not_match_the_declared_features(tmp_path):
@@ -185,6 +183,5 @@ def test_from_file_rejects_weights_that_do_not_match_the_declared_features(tmp_p
 def test_default_model_registry_is_a_singleton():
     first = get_model_registry()
     assert first is get_model_registry()
-    assert [model["name"] for model in first.list_models()] == [
-        "dna_promoter_kmer", "protein_hydrophobicity_kmer"]
+    assert [model["name"] for model in first.list_models()] == [MODEL]
     assert json.dumps(first.list_models())

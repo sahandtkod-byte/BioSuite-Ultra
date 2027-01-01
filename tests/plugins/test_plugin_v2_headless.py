@@ -16,10 +16,9 @@ from biosuite.plugins import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-PROMOTER_SEQUENCE = "TGGTGTTAACCTTACTATACTGGGCGGCCGGGGTTTGGCTATAAAGAACAAGTCTTTGCGCCCATAAATGTAGCCAGTGA"
-BACKGROUND_SEQUENCE = "CGTGTTACACAGATGCCGCAAGGTAAGGTAGTTCCCAGGGTGTATGCGATGATCAGAGTATGCAAACTGAGCTTTGAGCT"
-HYDROPHOBIC_PEPTIDE = "AVLIFWMAVLIFWMAVLIFWMAVLIFWMAVLIFWMAAVV"
-POLAR_PEPTIDE = "DEQKRHDEQKRHDEQKRHDEQKRHDEQKRHDEQKRHDEQK"
+MODEL = "primate_splice_site_kmer"
+DONOR_SEQUENCE = "TTCTACTTCAGGCAGTGTCGTGGGCATCAGGTGAGTGAGTCAAGGCAGTGGGGAGGTAGC"
+ACCEPTOR_SEQUENCE = "GTCTCTCTCTCTCTCTCTCTTTCTCTGCAGGTTCTCCCCATGACACCACCTGAACGTCTC"
 
 
 def test_importing_the_plugin_package_is_headless():
@@ -49,52 +48,43 @@ def test_builtin_ml_plugin_lists_models_with_cards():
     registry = get_plugin_registry(refresh=True)
     result = registry.invoke("plugin.ml.list_models", {})
     names = [model["name"] for model in result["models"]]
-    assert names == ["dna_promoter_kmer", "protein_hydrophobicity_kmer"]
+    assert names == [MODEL]
     for model in result["models"]:
         assert set(model["card"]) >= {"training_data", "metrics", "limitations", "license"}
         assert len(model["labels"]) == 2
+        assert "UCI Machine Learning Repository" in model["card"]["training_data"]
 
 
-def test_builtin_ml_plugin_predicts_dna_and_protein_sequences():
+def test_builtin_ml_plugin_predicts_donor_and_acceptor_junctions():
     registry = get_plugin_registry(refresh=True)
-    dna = registry.invoke("plugin.ml.predict_sequence",
-                          {"sequence": PROMOTER_SEQUENCE, "model": "dna_promoter_kmer"})
-    assert dna["label"] == "promoter_like"
-    assert dna["model"] == "dna_promoter_kmer"
-    assert 0.5 <= dna["probability"] <= 1.0
-    assert dna["abstained"] is False
-    assert set(dna["scores"]) == {"background", "promoter_like"}
+    donor = registry.invoke("plugin.ml.predict_sequence",
+                            {"sequence": DONOR_SEQUENCE, "model": MODEL})
+    assert donor["label"] == "donor"
+    assert donor["model"] == MODEL
+    assert 0.5 <= donor["probability"] <= 1.0
+    assert donor["abstained"] is False
+    assert set(donor["scores"]) == {"acceptor", "donor"}
 
-    background = registry.invoke(
+    acceptor = registry.invoke(
         "plugin.ml.predict_sequence",
-        {"sequence": BACKGROUND_SEQUENCE, "model": "dna_promoter_kmer"})
-    assert background["label"] == "background"
-
-    peptide = registry.invoke(
-        "plugin.ml.predict_sequence",
-        {"sequence": HYDROPHOBIC_PEPTIDE, "model": "protein_hydrophobicity_kmer"})
-    assert peptide["label"] == "transmembrane_like"
-
-    polar = registry.invoke(
-        "plugin.ml.predict_sequence",
-        {"sequence": POLAR_PEPTIDE, "model": "protein_hydrophobicity_kmer"})
-    assert polar["label"] == "soluble_like"
+        {"sequence": ACCEPTOR_SEQUENCE, "model": MODEL})
+    assert acceptor["label"] == "acceptor"
 
 
 def test_builtin_ml_plugin_reports_bad_inputs_as_invalid_arguments():
     registry = get_plugin_registry(refresh=True)
     with pytest.raises(PluginError) as excinfo:
         registry.invoke("plugin.ml.predict_sequence",
-                        {"sequence": PROMOTER_SEQUENCE, "model": "no_such_model"})
+                        {"sequence": DONOR_SEQUENCE, "model": "no_such_model"})
     assert excinfo.value.code == INVALID_ARGUMENTS
 
     with pytest.raises(PluginError) as excinfo:
         registry.invoke("plugin.ml.predict_sequence",
-                        {"sequence": "ACGTZZZZ", "model": "dna_promoter_kmer"})
+                        {"sequence": "ACGTZZZZ", "model": MODEL})
     assert excinfo.value.code == INVALID_ARGUMENTS
 
     with pytest.raises(PluginError) as excinfo:
-        registry.invoke("plugin.ml.predict_sequence", {"sequence": PROMOTER_SEQUENCE})
+        registry.invoke("plugin.ml.predict_sequence", {"sequence": DONOR_SEQUENCE})
     assert excinfo.value.code == INVALID_ARGUMENTS
 
 

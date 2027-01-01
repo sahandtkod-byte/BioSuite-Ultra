@@ -35,10 +35,13 @@ def _usage(text: str) -> int:
 
 def _cmd_plugin(argv: List[str]) -> int:
     from biosuite.plugins import (
+        INVALID_ARGUMENTS,
         PluginError,
         get_plugin_registry,
         load_plugin_from_directory,
     )
+    from biosuite.plugins.messaging import format_error, format_error_document
+    from biosuite.plugins.vocabulary import capability_label
 
     if not argv or argv[0] == "list":
         registry = get_plugin_registry()
@@ -52,7 +55,7 @@ def _cmd_plugin(argv: List[str]) -> int:
         for row in plugins:
             print(f"{row['name']} {row['version']}  ({row['description']})")
             for capability in row["capabilities"]:
-                print(f"  {capability}")
+                print(f"  {capability}  ->  {capability_label(capability)}")
         return 0
 
     action = argv[0]
@@ -69,7 +72,7 @@ def _cmd_plugin(argv: List[str]) -> int:
                 registry.unregister(manifest.name)
             registry.register(plugin, directory=directory)
         except PluginError as exc:
-            print(f"Error: {exc}", file=sys.stderr)
+            print(format_error(exc), file=sys.stderr)
             return 2
         capabilities = ", ".join(
             manifest.qualified_id(cap.id) for cap in manifest.capabilities)
@@ -93,7 +96,8 @@ def _cmd_plugin(argv: List[str]) -> int:
                 try:
                     interval = float(argv[index + 1])
                 except ValueError:
-                    print("Error: --interval must be a number", file=sys.stderr)
+                    print(format_error_document(
+                        INVALID_ARGUMENTS, "--interval must be a number"), file=sys.stderr)
                     return 2
                 index += 2
             else:
@@ -130,15 +134,19 @@ def _cmd_plugin(argv: List[str]) -> int:
             try:
                 arguments = json.loads(raw)
             except json.JSONDecodeError as exc:
-                print(f"Error: arguments are not valid JSON: {exc}", file=sys.stderr)
+                print(format_error_document(
+                    INVALID_ARGUMENTS,
+                    f"arguments are not valid JSON: {exc}"), file=sys.stderr)
                 return 2
             if not isinstance(arguments, dict):
-                print("Error: arguments must be a JSON object", file=sys.stderr)
+                print(format_error_document(
+                    INVALID_ARGUMENTS, "arguments must be a JSON object"),
+                    file=sys.stderr)
                 return 2
         try:
             result = get_plugin_registry().invoke(argv[1], arguments)
         except PluginError as exc:
-            print(json.dumps(exc.to_dict(), indent=2), file=sys.stderr)
+            print(format_error(exc), file=sys.stderr)
             return 2 if exc.status in (400, 404, 422) else 1
         print(json.dumps(result, indent=2))
         return 0
@@ -158,7 +166,7 @@ def _parse_train_args(argv: List[str]):
             try:
                 k = int(argv[index + 1])
             except ValueError:
-                return None, None, None, "Error: --k must be an integer"
+                return None, None, None, "--k must be an integer"
             index += 2
         elif token == "--alphabet" and index + 1 < len(argv):
             alphabet = argv[index + 1]
@@ -191,18 +199,21 @@ def _cmd_ml(argv: List[str]) -> int:
         if len(argv) != 3:
             return _usage("biosuite ml predict <model> <sequence>")
         from biosuite.ml import ModelNotFoundError, get_model_registry
+        from biosuite.plugins.messaging import format_error_document
         try:
             prediction = get_model_registry().predict(argv[1], argv[2])
         except (ModelNotFoundError, ValueError) as exc:
-            print(f"Error: {exc}", file=sys.stderr)
+            print(format_error_document("INVALID_ARGUMENTS", str(exc)),
+                  file=sys.stderr)
             return 2
         print(json.dumps(prediction.to_dict(), indent=2))
         return 0
 
     if action == "train":
+        from biosuite.plugins.messaging import format_error_document
         k, alphabet, positional, error = _parse_train_args(argv[1:])
         if error is not None:
-            print(error, file=sys.stderr)
+            print(format_error_document("INVALID_ARGUMENTS", error), file=sys.stderr)
             return 2
         if len(positional) != 3:
             return _usage(
@@ -211,25 +222,31 @@ def _cmd_ml(argv: List[str]) -> int:
         from biosuite.ml import fit_and_save
         records = read_fasta(positional[0])
         if not records:
-            print(f"Error: could not read FASTA records from {positional[0]}",
-                  file=sys.stderr)
+            print(format_error_document(
+                "INVALID_ARGUMENTS",
+                f"could not read FASTA records from {positional[0]}"), file=sys.stderr)
             return 2
         label_path = Path(positional[1])
         if not label_path.is_file():
-            print(f"Error: labels file not found: {label_path}", file=sys.stderr)
+            print(format_error_document(
+                "INVALID_ARGUMENTS", f"labels file not found: {label_path}"),
+                file=sys.stderr)
             return 2
         labels = [line.strip() for line in
                   label_path.read_text(encoding="utf-8").splitlines() if line.strip()]
         if len(labels) != len(records):
-            print(f"Error: {len(records)} FASTA records but {len(labels)} labels",
-                  file=sys.stderr)
+            print(format_error_document(
+                "INVALID_ARGUMENTS",
+                f"{len(records)} FASTA records but {len(labels)} labels"),
+                file=sys.stderr)
             return 2
         output = Path(positional[2])
         try:
             metadata = fit_and_save(output, [seq for _header, seq in records], labels,
                                     k=k, alphabet=alphabet, name=output.stem)
         except ValueError as exc:
-            print(f"Error: {exc}", file=sys.stderr)
+            print(format_error_document("INVALID_ARGUMENTS", str(exc)),
+                  file=sys.stderr)
             return 2
         print(f"Saved {output} ({output.stat().st_size} bytes); "
               f"metrics: {json.dumps(metadata['card']['metrics'])}")

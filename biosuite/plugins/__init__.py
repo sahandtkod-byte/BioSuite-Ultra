@@ -11,7 +11,8 @@ Example::
     registry = get_plugin_registry()
     registry.list_capabilities()                     # descriptors for menus
     registry.invoke("plugin.ml.predict_sequence",
-                    {"sequence": "TATAAAGGGCGG", "model": "dna_promoter_kmer"})
+                    {"sequence": "TTCTACTTCAGGCAGTGTCGTGGGCATCAGGTGAGTGAGTCAAGGCAGTGGGGAGGTAGC",
+                     "model": "primate_splice_site_kmer"})
 """
 from __future__ import annotations
 
@@ -26,6 +27,7 @@ from .errors import (
     PLUGIN_LOAD_FAILED,
     STATUS_BY_CODE,
     PluginError,
+    error_document,
 )
 from .manifest import (
     API_VERSION,
@@ -73,6 +75,7 @@ __all__ = [
     "PluginWatcher",
     "discover_plugin_directories",
     "discover_plugins",
+    "error_document",
     "get_plugin_registry",
     "load_manifest",
     "load_plugin_from_directory",
