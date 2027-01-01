@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import threading
 import time
 
@@ -109,15 +110,11 @@ def test_scan_unregisters_removed_plugins_and_ignores_broken_removals(tmp_path):
     events = watcher.scan()
     assert sorted(event["event"] for event in events) == ["error", "loaded"]
 
-    for path in (root / "broken").iterdir():
-        path.unlink()
-    (root / "broken").rmdir()
+    shutil.rmtree(root / "broken")
     removed_broken = watcher.scan()
     assert removed_broken == []
 
-    for path in (root / "hot").iterdir():
-        path.unlink()
-    (root / "hot").rmdir()
+    shutil.rmtree(root / "hot")
     removed = watcher.scan()
     assert [event["event"] for event in removed] == ["removed"]
     assert removed[0]["plugin"] == "hot"
@@ -181,9 +178,7 @@ def test_scan_survives_register_and_unregister_errors(tmp_path):
     watcher._state[str(root / "hot")]["fingerprint"] = "stale"
     assert [event["event"] for event in watcher.scan()] == ["loaded"]
 
-    for path in (root / "hot").iterdir():
-        path.unlink()
-    (root / "hot").rmdir()
+    shutil.rmtree(root / "hot")
     removed = watcher.scan()
     assert [event["event"] for event in removed] == ["removed"]
 
