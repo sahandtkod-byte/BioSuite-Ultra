@@ -25,8 +25,8 @@ Features
 - **106 public plotting functions** across 12 modules; the GUI catalogue lists 40 plot types
 - **Parallel processing**: thread- and process-based execution helpers
 - **169 restriction enzymes** with recognition sites and cut positions for molecular cloning
-- **Desktop GUI**: CustomTkinter application with 11 tabs and four themes
-- **CLI**: interactive menu with 117 options plus 22 direct subcommands
+- **Desktop GUI**: CustomTkinter application with 12 tabs and four themes
+- **CLI**: interactive menu with 117 options plus 24 direct subcommands (including `plugin` and `ml`)
 - **REST API**: 45 FastAPI routes under ``/api/v1/*``
 - **Agent gateway**: MCP server over stdio and 8 routes under ``/agent/v1/*``;
   descriptors for all 341 catalogued capabilities (306 invocable, 35 with a

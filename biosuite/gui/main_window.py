@@ -27,6 +27,7 @@ from .tabs.databases import DatabasesTabMixin
 from .tabs.genomics import GenomicsTabMixin
 from .tabs.help import HelpTabMixin
 from .tabs.metabolomics import MetabolomicsTabMixin
+from .tabs.plugins import PluginsTabMixin
 from .tabs.sequence_analysis import SequenceAnalysisTabMixin
 from .tabs.survival import SurvivalTabMixin
 from .tabs.transcriptomics import TranscriptomicsTabMixin
@@ -70,6 +71,7 @@ class BioSuiteApp(
     CloningTabMixin,
     SurvivalTabMixin,
     MetabolomicsTabMixin,
+    PluginsTabMixin,
     ctk.CTk,
 ):
     def __init__(self):
@@ -612,6 +614,7 @@ class BioSuiteApp(
             'cloning': "Restriction digest, PCR and virtual gel electrophoresis",
             'crispr': "Guide RNA design with PAM finding and scoring",
             'help': "Built-in guides for every module (or press F1)",
+            'plugins': "Registered plugin capabilities and offline ML models",
         }
 
         self._module_index = []
@@ -655,6 +658,7 @@ class BioSuiteApp(
         _sidebar_item('crispr', 'CRISPR Design')
         _sidebar_item('popgen', 'Population Genetics')
         _sidebar_item('ml', 'Machine Learning')
+        _sidebar_item('plugins', 'Plugins & Offline ML')
 
         _sidebar_category("SEQUENCE TOOLS")
         _sidebar_item('orftools', 'ORF / Primers / Enzymes')
@@ -794,6 +798,7 @@ class BioSuiteApp(
         self._build_crispr_frame()
         self._build_popgen_frame()
         self._build_ml_frame()
+        self._build_plugins_frame()
         self._build_orftools_frame()
         self._build_databases_frame()
         self._build_fileformats_frame()

@@ -115,8 +115,13 @@ fidelity as successful runs.
   service.  Treat a run as offline unless a command names a remote database.
 - Do not parse human-readable CLI output; use `manifest` for machine-readable
   discovery and the REST API for structured results.
-- The interactive menu has 117 options; only the 22 documented subcommands are
+- The interactive menu has 117 options; only the 24 documented subcommands are
   non-interactive.
+- Plugin capabilities (including the built-in offline ML models) are visible to
+  `tools`, `tools describe`, `invoke`, the MCP gateway tools and `/agent/v1/*`
+  with ids of the form `plugin.<plugin>.<capability>`. The static catalog
+  manifest stays the reviewed 341-entry contract; plugin capabilities are an
+  additive overlay (`plugin_total` in `gateway_health`).
 - Manifest content is deterministic: do not add versions, timestamps or
   availability to it — those belong to `doctor`/`discover_availability`.
 

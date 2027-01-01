@@ -19,7 +19,7 @@ import typing
 from typing import Any, Dict, List, Optional, Tuple
 
 from biosuite import __version__ as BIOSUITE_VERSION
-from biosuite.capabilities import agent_schemas
+from biosuite.capabilities import agent_schemas, plugin_overlay
 from biosuite.capabilities.catalog import CATALOG_VERSION
 
 from .codec import (HANDLE_KEY, HandleStore, OpaqueObject, decode, encode,
@@ -79,10 +79,13 @@ def _descriptor(capability_id: str) -> Dict[str, Any]:
     try:
         return agent_schemas.descriptor(capability_id)
     except KeyError:
-        raise AgentError(
-            "UNKNOWN_CAPABILITY",
-            f"no capability is catalogued as {capability_id!r}",
-            {"capability_id": capability_id}) from None
+        try:
+            return plugin_overlay.plugin_descriptor(capability_id)
+        except KeyError:
+            raise AgentError(
+                "UNKNOWN_CAPABILITY",
+                f"no capability is catalogued as {capability_id!r}",
+                {"capability_id": capability_id}) from None
 
 
 def describe_capability(capability_id: str) -> Dict[str, Any]:
@@ -91,8 +94,8 @@ def describe_capability(capability_id: str) -> Dict[str, Any]:
 
 
 def iter_descriptors() -> List[Dict[str, Any]]:
-    """Return every descriptor in catalog order."""
-    return agent_schemas.descriptors()
+    """Return the static catalog descriptors followed by plugin descriptors."""
+    return agent_schemas.descriptors() + plugin_overlay.plugin_descriptors()
 
 
 def search_capabilities(query: str = "", *, limit: int = 20,
@@ -114,7 +117,7 @@ def search_capabilities(query: str = "", *, limit: int = 20,
     needle = query.strip().lower()
     tokens = [token for token in re.split(r"\s+", needle) if token]
     matches: List[Dict[str, Any]] = []
-    for row in agent_schemas.descriptors():
+    for row in iter_descriptors():
         if category and row["module"].split("/")[0].lower() != category.strip().lower():
             continue
         haystack = " ".join((row["capability_id"], row["title"], row["summary"],
@@ -300,6 +303,13 @@ def invoke_capability(capability_id: str, arguments: Optional[Dict[str, Any]] = 
     ``safety_class`` and ``engine``.
     """
     descriptor = _descriptor(capability_id)
+    if descriptor.get("plugin"):
+        if timeout is not None and (
+                not isinstance(timeout, (int, float)) or isinstance(timeout, bool)
+                or timeout <= 0):
+            raise AgentError("INVALID_ARGUMENTS", "timeout must be a positive number")
+        return plugin_overlay.invoke_plugin_capability(
+            capability_id, arguments, timeout=timeout)
     _check_callable(descriptor, capability_id)
     payload = _validate_against(descriptor, arguments, capability_id)
     if timeout is None:
@@ -352,6 +362,8 @@ def gateway_health() -> Dict[str, Any]:
         "agent_schema_version": agent_schemas.AGENT_SCHEMA_VERSION,
         "json_schema_dialect": agent_schemas.JSON_SCHEMA_DIALECT,
         "catalog_total": len(agent_schemas.load_descriptors()["capabilities"]),
+        "plugin_total": plugin_overlay.plugin_capability_count(),
+        "plugin_capabilities": plugin_overlay.plugin_ids(),
         "sandbox": str(sandbox_root()),
         "network_allowed": os.environ.get(NETWORK_ENV) == "1",
         "job_capabilities": sorted(
@@ -361,6 +373,6 @@ def gateway_health() -> Dict[str, Any]:
 
 
 def capability_count() -> Tuple[int, int]:
-    """Return ``(total, invocable)`` descriptor counts."""
-    rows = agent_schemas.descriptors()
+    """Return ``(total, invocable)`` descriptor counts, including plugins."""
+    rows = iter_descriptors()
     return len(rows), sum(1 for row in rows if row["invocation"] != "unsupported")

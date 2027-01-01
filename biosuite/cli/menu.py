@@ -723,6 +723,15 @@ Agent gateway commands (JSON arguments, see docs/mcp_quickstart.rst):
   biosuite tools describe <id>      Show one capability descriptor
   biosuite invoke <id> [JSON|-]     Run a capability with JSON arguments
   biosuite mcp                      Start the MCP server over stdio
+
+Plugin and offline ML commands:
+  biosuite plugin list [--json]     List registered plugins and capabilities
+  biosuite plugin load <dir>        Load a plugin directory (plugin.json + __init__.py)
+  biosuite plugin run <id> [JSON]   Run a plugin capability
+  biosuite plugin watch [dirs...]   Hot-reload plugin folders (--once for one scan)
+  biosuite ml list-models [--json]  List built-in offline models
+  biosuite ml predict <model> <seq> Predict a sequence label
+  biosuite ml train <fasta> <labels> <out.npz>  Train a k-mer model
 """
     )
     parser.add_argument('command', nargs='?', default=None,
@@ -955,7 +964,17 @@ def main_cli(argv=None, plain=False):
 
     # Non-interactive mode: parse arguments
     if argv is not None or len(sys.argv) > 1:
-        args = parser.parse_args(argv)
+        from .plugins_cli import V8_COMMANDS, dispatch_v8_command
+        raw_argv = sys.argv[1:] if argv is None else list(argv)
+        args, unknown = parser.parse_known_args(raw_argv)
+        if unknown:
+            if args.command in V8_COMMANDS:
+                # ``plugin`` and ``ml`` take their own flags (--json, --once,
+                # --interval, --k, --alphabet); argparse leaves them in
+                # ``unknown`` so append them in order for the sub-dispatcher.
+                args.cmd_args = list(args.cmd_args) + list(unknown)
+            else:
+                parser.error("unrecognized arguments: " + " ".join(unknown))
         if args.theme:
             if not _change_theme(args.theme):
                 return 2
@@ -980,6 +999,8 @@ def main_cli(argv=None, plain=False):
 
             if args.command in AGENT_COMMANDS:
                 return dispatch_agent_command(args.command, args.cmd_args)
+            if args.command in V8_COMMANDS:
+                return dispatch_v8_command(args.command, args.cmd_args)
             return _execute_command(args.command, cmd_args)
         if not args.cli:
             return 0

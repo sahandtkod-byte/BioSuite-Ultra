@@ -34,7 +34,7 @@ def test_tools_endpoint_paginates(client):
     assert first.status_code == 200
     body = first.json()
     assert len(body["items"]) == 5
-    assert body["total"] == 341
+    assert body["total"] == 343
     assert body["next_cursor"] == "5"
     second = client.get("/agent/v1/tools", headers=headers(),
                         params={"limit": 5, "cursor": body["next_cursor"]})
@@ -49,9 +49,9 @@ def test_tools_endpoint_paginates(client):
     assert not first_ids & deep_ids
     last = client.get("/agent/v1/tools", headers=headers(),
                       params={"limit": 50, "cursor": "340"})
-    assert len(last.json()["items"]) == 1
+    assert len(last.json()["items"]) == 3
     assert last.json()["next_cursor"] is None
-    assert last.json()["total"] == 341
+    assert last.json()["total"] == 343
 
 
 def test_tools_endpoint_filters_and_validates(client):

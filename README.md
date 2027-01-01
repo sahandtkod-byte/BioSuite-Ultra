@@ -23,7 +23,7 @@ engines and network access are opt-in.
 | A reproducible pipeline | Python API + provenance + `workflow` / `batch` capabilities |
 
 **At a glance:** 47 analysis modules · 341 catalogued capabilities (306 invocable) · 45 REST
-routes · 12 MCP tools · 11 GUI tabs · 106 public plotting functions · 10,872 tests at 100.00%
+routes · 12 MCP tools · 12 GUI tabs · 106 public plotting functions · 11,123 tests at 100.00%
 branch coverage · Python 3.10-3.13 · MIT.
 
 All 341 catalogued capabilities are described with exact JSON Schemas; 306 are invocable (225
@@ -80,7 +80,7 @@ see [Scientific scope and limitations](#scientific-scope-and-limitations).
 | Workflows | Declarative pipelines, batch processing across samples, report generation |
 | Provenance | Parameter/input capture and audit records for reproducible runs |
 | Databases | NCBI/Ensembl-style lookups and a local GO browser |
-| Interfaces | Python library, interactive CLI (117 menu options, 22 direct subcommands), CustomTkinter GUI (11 tabs), FastAPI REST API (45 endpoints under `/api/v1/*`, including persistent local sequence jobs), MCP agent gateway (12 tools plus 8 routes under `/agent/v1/*`) |
+| Interfaces | Python library, interactive CLI (117 menu options, 24 direct subcommands), CustomTkinter GUI (12 tabs), FastAPI REST API (45 endpoints under `/api/v1/*`, including persistent local sequence jobs), MCP agent gateway (12 tools plus 8 routes under `/agent/v1/*`) |
 
 ---
 
@@ -189,7 +189,24 @@ biosuite --version
 Available subcommands: `api`, `blast`, `crispr`, `digest`, `doctor`, `epitope`, `gc`, `gui`, `gwas`,
 `hwe`, `manhattan`, `manifest`, `nw`, `pca`, `primers`, `revcomp`, `search`, `stats`, `sw`, `theme`,
 `translate`, `volcano`. The agent gateway adds `tools`, `invoke` and `mcp` (see
-[Agent gateway](#agent-gateway-mcp-and-rest)).
+[Agent gateway](#agent-gateway-mcp-and-rest)). Extensions and offline models add `plugin`
+(`list`, `load`, `run`) and `ml` (`list-models`, `predict`, `train`), both backed by the
+headless plugin registry: `biosuite plugin list`, `biosuite ml list-models`,
+`biosuite ml predict primate_splice_site_kmer <sequence>`, `biosuite ml train ...`.
+The shipped model classifies 60-nt primate donor (EI) versus acceptor (IE) splice
+junctions: 1,527 clean junctions from the UCI splice-junction dataset (GenBank 64.1),
+5-fold cross-validated accuracy 0.8887, ROC-AUC 0.9564, weights 6 KB. `biosuite plugin
+watch` hot-reloads plugin folders (new, edited and removed plugins) without restarting,
+and the GUI Plugins & Offline ML tab exposes the same actions under the same names
+(`ml list-models`, `ml predict`, `plugin run <id>`, `Load plugin...`, `Reload`) with a
+CLI command hint under the schema-driven form; CLI and GUI render failures as the same
+`{"error": {"code", "message", "details"}}` JSON document. A plugin manifest can request
+`"isolation": "worker"` to run its capabilities in a child process with a wall-clock
+timeout (`timeout_seconds`) and an optional memory ceiling (`memory_limit_mb`), so a
+crashing or runaway third-party plugin never takes the core process down. Plugin
+capabilities (including the built-in `plugin.ml.*` ones) are discoverable and invocable
+through `biosuite tools`, `biosuite invoke`, the MCP gateway and `/agent/v1/*` with the
+same JSON Schema validation; the reviewed 341-entry catalog manifest is unchanged.
 
 Tabular command inputs:
 
@@ -208,8 +225,9 @@ biosuite --gui         # or via the main CLI
 python run.py --gui    # from a source checkout
 ```
 
-A CustomTkinter application organised into 11 tabs (sequence analysis, transcriptomics,
-genomics, visualisation, cloning, metabolomics, survival, databases, workflow, advanced, help),
+A CustomTkinter application organised into 12 tabs (sequence analysis, transcriptomics,
+genomics, visualisation, cloning, metabolomics, survival, databases, workflow, advanced,
+plugins/offline ML, help),
 with a plot catalogue of 40 chart types and four colour themes: **Dark** (default) and **Light**,
 plus the optional **Green Cyber** and **Purple Cyber** themes.
 
@@ -448,8 +466,8 @@ list is in [`.github/workflows/ci.yml`](.github/workflows/ci.yml): `test`, `secu
 
 | Check | Result in the verified v7.3.0 release run |
 |---|---|
-| Tests — Windows 10, Python 3.10.22 (local release gate, 4 workers) | 10,872 passed, 24 skipped, 0 failed. CI runs the full suite on 3.10, 3.11, 3.12 and 3.13 under Xvfb; the local gate ran with Tk 8.6, so the GUI tests executed |
-| Statement and branch coverage of `biosuite/` | 100.00% — 24,462 statements, 7,952 branches, nothing partial |
+| Tests — Windows 10, Python 3.10.22 (local release gate, 4 workers) | 11,123 passed, 24 skipped, 0 failed. CI runs the full suite on 3.10, 3.11, 3.12 and 3.13 under Xvfb; the local gate ran with Tk 8.6, so the GUI tests executed |
+| Statement and branch coverage of `biosuite/` | 100.00% — 26,018 statements, 8,390 branches, nothing partial |
 | Security regression suite (both `security` job lists) | 259 tests — 83 collected from `tests/api/test_api_security_regression.py`, `test_api_auth_security.py`, `test_api_startup_security.py`, `tests/cli/test_cli_safety.py`, `tests/core/test_temp_file_safety.py` and 176 from `tests/core/test_input_validation.py`, `test_popgen_precision.py`, `test_alignment_ordering.py`, `test_reproducibility.py`, `test_logging.py`, `tests/test_documentation_accuracy.py` |
 | Ruff (`E9,F,B` as a hard gate) | passed |
 | Package build (`build` + `twine check`) | passed |
