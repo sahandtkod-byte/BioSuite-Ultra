@@ -1,5 +1,74 @@
 # Changelog
 
+## [8.0.0] - 2027-01-01
+
+Plugin and offline-ML release. It adds a headless, capability-based plugin
+system, a lightweight on-device ML package with a real splice-site model, a
+restyled Plugins & Offline ML GUI tab and one shared CLI/GUI vocabulary and
+error envelope. The 45 `/api/v1` operations, the agent gateway contract, the
+reviewed 341-entry capability manifest and every existing scientific result are
+unchanged.
+
+### Added
+
+- **Headless plugin system** (`biosuite/plugins/`): `PluginManifest` and
+  `PluginCapability` with JSON Schema validation, directory discovery
+  (`BIOSUITE_PLUGIN_PATH`, `.biosuite/plugins`, `~/.biosuite/plugins`), a
+  thread-safe `PluginRegistry` with `plugin.<name>.<capability>` ids, a
+  `PluginWatcher` for hot-reload without restarting, and worker isolation
+  (`isolation: "worker"`, `timeout_seconds`, optional `memory_limit_mb`) with
+  `CAPABILITY_TIMEOUT` / `CAPABILITY_CRASHED` error codes. Importing the
+  package pulls the standard library only.
+- **Offline ML package** (`biosuite/ml/`): vectorised k-mer features
+  (`kmer_frequencies`, `kmer_matrix`), a safe NPZ format (`allow_pickle=False`,
+  JSON model card, 1 MB budget), `KmerLogisticModel` (`predict_proba`,
+  `predict` with abstain threshold, `explain`), a lazy `ModelRegistry` and
+  scikit-learn training helpers (`train_kmer_logistic`, `fit_and_save`).
+- **Real shipped model** `primate_splice_site_kmer` (6,045 bytes): donor (EI)
+  vs acceptor (IE) 60-nt splice junctions from the UCI Machine Learning
+  Repository "Primate splice-junction gene sequences" dataset (1,527 clean
+  junctions; 762 donor, 765 acceptor), k=5, C=50, 5-fold stratified CV accuracy
+  0.8887 (+/- 0.0124) and ROC-AUC 0.9564. The model card records the source,
+  citation, preprocessing and limitations; `scripts/train_builtin_models.py`
+  reproduces the weights. The two synthetic demo weights were removed.
+- **CLI** (`biosuite plugin` / `biosuite ml`): `plugin list [--json]`,
+  `plugin load <dir>`, `plugin run <id> [JSON|-]`, `plugin watch [dirs...]
+  [--interval N] [--once]`, `ml list-models [--json]`, `ml predict <model>
+  <sequence>` and `ml train <fasta> <labels> <out.npz> [--k N] [--alphabet]`.
+- **GUI**: 12th tab "Plugins & Offline ML" built on the existing design system
+  (two cards, themed ComboBox/CheckBox/Switch, `_action_button` variants,
+  `_input_entry`), with CLI-aligned capability labels, a CLI command hint, a
+  loading state, schema-driven forms and Load plugin / Reload / Watch folders /
+  Train model / Plot result / Copy JSON actions.
+- **Interactive prediction chart** (`biosuite/ml/viz.py`): palette-aware Plotly
+  probability bars using the active dark/light theme tokens, opened through the
+  existing `_show_interactive_plot` bridge.
+- **Shared messaging and vocabulary** (`biosuite/plugins/messaging.py`,
+  `vocabulary.py`): one `{"error": {"code", "message", "details"}}` envelope and
+  one set of action names used by the CLI, the GUI and the agent overlay.
+- **Agent/catalog overlay** (`biosuite/capabilities/plugin_overlay.py`): plugin
+  capabilities are discoverable and invocable through `tools`, `invoke`, MCP
+  and `/agent/v1/*` (343 descriptors: 341 static + 2 plugin);
+  `gateway_health` adds `plugin_total` and `plugin_capabilities`. The static
+  341-entry catalog and its manifest hash are unchanged.
+
+### Changed
+
+- `biosuite plugin list` prints the CLI-aligned label next to each capability
+  (`plugin.ml.predict_sequence  ->  ml predict`).
+- CLI and GUI failures render the same JSON error envelope; local form
+  validation errors map to `INVALID_ARGUMENTS` with a field-specific message.
+- Version 8.0.0 across package metadata, citation, docs and the regenerated
+  `AGENT_CAPABILITY_MATRIX.md`.
+
+### Tests
+
+- 11,123 passed, 24 skipped, 0 failed; 100.00% statement and branch coverage
+  (26,018 statements, 8,390 branches). New tests cover the plugin manifest,
+  registry, discovery, headless import, watcher, worker isolation, messaging,
+  vocabulary, ML features/format/models/training, the ML visualization and the
+  GUI tab; the static 341-entry catalog manifest remains byte-identical.
+
 ## [7.3.0] - 2026-12-30
 
 Sequence performance release. `gc_content`, `reverse_complement` and the shared

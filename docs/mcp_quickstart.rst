@@ -14,7 +14,7 @@ Install and check
 
 .. code-block:: bash
 
-   pip install biosuite-ultra==7.3.0
+   pip install biosuite-ultra==8.0.0
    biosuite --version
    biosuite tools sequence      # search the catalog from a terminal
    biosuite mcp                 # serve MCP on stdin/stdout
@@ -107,7 +107,7 @@ Example session
        "params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"demo","version":"1"}}}
    <- {"jsonrpc":"2.0","id":1,"result":{"protocolVersion":"2025-06-18",
        "capabilities":{"tools":{"listChanged":false},"resources":{"subscribe":false,"listChanged":false}},
-       "serverInfo":{"name":"biosuite-ultra","version":"7.3.0"}}}
+       "serverInfo":{"name":"biosuite-ultra","version":"8.0.0"}}}
    -> {"jsonrpc":"2.0","id":2,"method":"tools/call",
        "params":{"name":"sequence.gc_content","arguments":{"seq":"ATCGATCG"}}}
    <- {"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":

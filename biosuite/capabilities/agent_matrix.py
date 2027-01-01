@@ -16,7 +16,7 @@ __all__ = ["MATRIX_PATH", "availability", "render_matrix", "write_matrix"]
 MATRIX_PATH = Path(__file__).resolve().parents[2] / "AGENT_CAPABILITY_MATRIX.md"
 
 HEADER = (
-    "# Agent capability matrix (BioSuite Ultra v7.3.0)\n\n"
+    "# Agent capability matrix (BioSuite Ultra v8.0.0)\n\n"
     "One row per catalog id. `mode` is the descriptor's invocation mode "
     "(`sync`, `both` = sync+job, `unsupported`). `availability` says why a "
     "capability is not callable through the generic path: `ready`, "

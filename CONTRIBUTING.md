@@ -275,7 +275,7 @@ If applicable, add screenshots.
 **Environment**
 - OS: [e.g., Windows 10, Ubuntu 22.04]
 - Python version: [e.g., 3.11.0]
-- BioSuite version: [e.g., 7.3.0]
+- BioSuite version: [e.g., 8.0.0]
 
 **Additional context**
 Any other context about the problem.

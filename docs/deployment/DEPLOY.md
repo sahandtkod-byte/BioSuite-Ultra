@@ -104,13 +104,44 @@ pip install "biosuite-ultra[full]"      # all optional features
 | `twine: command not found` | Run `pip install twine` |
 
 ## Current Version
-**v7.3.0** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
+**v8.0.0** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
 
-7.3.0 is a sequence performance release. `gc_content`, `reverse_complement` and
-the shared nucleotide validator now run on C-level string operations, and a
-local comparative benchmark harness was added. The 45 `/api/v1` operations, the
-agent gateway, the capability manifest and every existing scientific result are
+8.0.0 is the plugin and offline-ML release. It adds a headless, capability-based
+plugin system, a lightweight on-device ML package with a real splice-site model,
+a restyled Plugins & Offline ML GUI tab and one shared CLI/GUI vocabulary and
+error envelope. The 45 `/api/v1` operations, the agent gateway contract, the
+reviewed 341-entry capability manifest and every existing scientific result are
 unchanged.
+
+### What's New in 8.0.0
+- **Headless plugin system** (`biosuite/plugins/`): validated `plugin.json`
+  manifests, directory discovery (`BIOSUITE_PLUGIN_PATH`, `.biosuite/plugins`,
+  `~/.biosuite/plugins`), a thread-safe registry with JSON Schema validation,
+  `plugin.<name>.<capability>` ids, hot-reload watcher and worker isolation
+  (`isolation: "worker"`, wall-clock timeout, optional memory ceiling, crash
+  isolation). Importing the package pulls the standard library only.
+- **Offline ML package** (`biosuite/ml/`): vectorised k-mer features, a safe
+  NPZ model format (`allow_pickle=False`, 1 MB budget, JSON model card),
+  `KmerLogisticModel` with predict/abstain/explain, a lazy model registry and
+  scikit-learn training helpers.
+- **Real shipped model** `primate_splice_site_kmer` (6,045 bytes): donor (EI)
+  vs acceptor (IE) 60-nt splice junctions from the UCI primate splice-junction
+  dataset (1,527 clean junctions, k=5, 5-fold CV accuracy 0.8887, ROC-AUC
+  0.9564); the synthetic demo weights were removed.
+- **CLI**: `biosuite plugin list|load|run|watch` and `biosuite ml
+  list-models|predict|train`; all failures render the shared
+  `{"error": {"code", "message", "details"}}` JSON envelope.
+- **GUI**: 12th tab "Plugins & Offline ML" on the existing design system with a
+  schema-driven form, CLI-aligned labels, loading state, Load plugin / Reload /
+  Watch folders / Train model / Plot result / Copy JSON actions.
+- **Interactive prediction chart**: `biosuite/ml/viz.py` builds a palette-aware
+  Plotly probability chart for dark and light themes and opens it through the
+  existing interactive-plot bridge.
+- **Agent overlay**: plugin capabilities appear in `tools`, `invoke`, MCP and
+  `/agent/v1/*` (343 descriptors: 341 static + 2 plugin); `gateway_health`
+  reports `plugin_total` and `plugin_capabilities`.
+- **Quality**: 11,123 tests passing at 100.00% statement and branch coverage
+  (26,018 statements, 8,390 branches); 26 GUI tests for the new tab.
 
 ### What's New in 7.3.0
 - `gc_content` ~35x faster (78.6 ms -> 2.3 ms on a 300 kb sequence, now 2.1-2.4x
