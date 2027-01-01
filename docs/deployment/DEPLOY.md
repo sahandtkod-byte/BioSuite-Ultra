@@ -104,7 +104,22 @@ pip install "biosuite-ultra[full]"      # all optional features
 | `twine: command not found` | Run `pip install twine` |
 
 ## Current Version
-**v8.0.0** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
+**v8.0.1** — see [CHANGELOG.md](../../CHANGELOG.md) for the full entry.
+
+8.0.1 is a test-only patch release. It makes the plugin-watcher removal tests
+portable on Linux CI (where importing a plugin writes `__pycache__/` inside the
+plugin folder) by removing the plugin directories with `shutil.rmtree`. No
+product code changed from 8.0.0.
+
+### What's New in 8.0.1
+- `tests/plugins/test_plugin_v2_watcher.py`: the three folder-removal steps use
+  `shutil.rmtree` instead of unlinking every child, so the watcher tests pass on
+  POSIX runners as well as on Windows; CI is green on Python 3.10, 3.11, 3.12
+  and 3.13.
+- Version 8.0.1 across package metadata, citation, docs and the regenerated
+  `AGENT_CAPABILITY_MATRIX.md`.
+
+### What's New in 8.0.0
 
 8.0.0 is the plugin and offline-ML release. It adds a headless, capability-based
 plugin system, a lightweight on-device ML package with a real splice-site model,

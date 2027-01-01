@@ -36,7 +36,7 @@ keywords:
   - single-cell
   - scientific-computing
 license: MIT
-version: 8.0.0
+version: 8.0.1
 date-released: "2027-01-01"
 preferred-citation:
   type: software
@@ -45,6 +45,6 @@ preferred-citation:
     - family-names: Touri
       given-names: Sahand
   year: 2027
-  version: 8.0.0
+  version: 8.0.1
   doi: "10.5281/zenodo.24949509"
   url: "https://github.com/sahandtkod-byte/BioSuite-Ultra"

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "biosuite-ultra"
-version = "8.0.0"
+version = "8.0.1"
 description = "Pure-Python bioinformatics platform: 47 analysis modules, CLI, GUI, Python API, REST, and an MCP agent gateway for a 341-capability catalog"
 readme = "README.md"
 license = {text = "MIT"}

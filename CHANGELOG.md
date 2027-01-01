@@ -1,5 +1,20 @@
 # Changelog
 
+## [8.0.1] - 2027-01-01
+
+Test-only patch release. It makes the plugin-watcher removal tests portable on
+Linux CI, where importing a plugin writes `__pycache__/` inside the plugin
+folder and the old tests tried to `unlink()` every child. No product code
+changed from 8.0.0.
+
+### Fixed
+
+- `tests/plugins/test_plugin_v2_watcher.py`: remove plugin folders with
+  `shutil.rmtree` instead of unlinking each child, so the three removal tests
+  pass on POSIX runners (Python 3.10-3.13) as well as on Windows.
+- Version 8.0.1 across package metadata, citation, docs and the regenerated
+  `AGENT_CAPABILITY_MATRIX.md`.
+
 ## [8.0.0] - 2027-01-01
 
 Plugin and offline-ML release. It adds a headless, capability-based plugin
